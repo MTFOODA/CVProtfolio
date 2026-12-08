@@ -62,6 +62,11 @@ class _CvDesignSettingsScreenState extends State<CvDesignSettingsScreen> {
   bool _saving = false;
   bool _preview = false;
   bool _leaving = false;
+  void _togglePreview() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _preview = !_preview);
+  }
+
   bool get _dirty =>
       jsonEncode(widget.design.value.toJson()) != jsonEncode(_saved.toJson()) ||
       widget.titleController?.text != _savedTitle;
@@ -191,7 +196,7 @@ class _CvDesignSettingsScreenState extends State<CvDesignSettingsScreen> {
                   ),
                 IconButton(
                   tooltip: context.ui(_preview ? 'Customize CV' : 'Preview CV'),
-                  onPressed: () => setState(() => _preview = !_preview),
+                  onPressed: _togglePreview,
                   icon: Icon(_preview ? AppIcons.customize : AppIcons.preview),
                 ),
                 IconButton(
@@ -248,7 +253,10 @@ class _CvDesignSettingsScreenState extends State<CvDesignSettingsScreen> {
                       ],
                     );
                   }
-                  return _preview ? preview : settings;
+                  return IndexedStack(
+                    index: _preview ? 1 : 0,
+                    children: [settings, preview],
+                  );
                 },
               ),
             ),
@@ -260,7 +268,7 @@ class _CvDesignSettingsScreenState extends State<CvDesignSettingsScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _preview = !_preview),
+                        onPressed: _togglePreview,
                         icon: Icon(
                           _preview ? AppIcons.customize : AppIcons.preview,
                         ),

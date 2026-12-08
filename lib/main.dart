@@ -112,14 +112,16 @@ class _AppContentState extends ConsumerState<_AppContent>
         lock.onResume();
         setState(() => _privacyCover = false);
       case AppLifecycleState.inactive:
-        // Leaving the app locks immediately, except for our own native prompt.
-        // A real background transition still invalidates an in-flight prompt.
+        // Native prompts and scoped system pickers belong to the current flow.
+        // The controller still tracks foreground state and explicit locks.
         if (!ref.read(biometricLockProvider).busy) lock.onBackground();
         setState(() => _privacyCover = true);
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-      case AppLifecycleState.detached:
         lock.onBackground();
+        setState(() => _privacyCover = true);
+      case AppLifecycleState.detached:
+        lock.onBackground(forceLock: true);
         setState(() => _privacyCover = true);
     }
   }

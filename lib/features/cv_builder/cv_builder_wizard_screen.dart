@@ -3,6 +3,7 @@ library;
 
 import '../../core/design/app_icons.dart';
 
+import 'package:cv_portfolio_maker/core/import/import_models.dart';
 import 'package:cv_portfolio_maker/core/l10n/ui_text.dart';
 
 import 'dart:async';
@@ -20,6 +21,8 @@ import 'custom_entries_step.dart';
 import '../../core/utils/input_validation.dart';
 import '../../core/utils/profile_content.dart';
 import '../../core/design/templates.dart';
+import '../../core/utils/entry_order.dart';
+import '../../core/domain/document_models.dart';
 
 import '../../core/design/skill_icons.dart';
 import 'project_entry_dialog.dart';
@@ -52,16 +55,66 @@ enum _WizardStep {
   review,
 }
 
+class _SectionNameDialog extends StatefulWidget {
+  const _SectionNameDialog({required this.initial});
+  final String initial;
+  @override
+  State<_SectionNameDialog> createState() => _SectionNameDialogState();
+}
+
+class _SectionNameDialogState extends State<_SectionNameDialog> {
+  late final _name = TextEditingController(text: widget.initial);
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.tr('sectionName')),
+    content: TextField(
+      controller: _name,
+      autofocus: true,
+      decoration: InputDecoration(labelText: context.tr('sectionName')),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.tr('cancel')),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (_name.text.trim().isNotEmpty) {
+            Navigator.pop(context, _name.text.trim());
+          }
+        },
+        child: Text(context.tr('save')),
+      ),
+    ],
+  );
+}
+
 class CvBuilderWizardScreen extends ConsumerStatefulWidget {
   final String? documentId;
-  const CvBuilderWizardScreen({super.key, this.documentId, this.active = true});
+  const CvBuilderWizardScreen({
+    super.key,
+    this.documentId,
+    this.active = true,
+    this.importDraft = false,
+  });
   final bool active;
+
+  /// Opens the draft produced by "Import existing CV" instead of the manual
+  /// draft, so an in-progress manual CV is never overwritten by an import.
+  final bool importDraft;
   @override
   ConsumerState<CvBuilderWizardScreen> createState() =>
       _CvBuilderWizardScreenState();
 }
 
-class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
+class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
+    with WidgetsBindingObserver {
   _WizardStep _currentStep = _WizardStep.personal;
   bool _loading = true;
   bool _saving = false;
@@ -78,6 +131,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   final _linkedinName = TextEditingController();
   final _githubName = TextEditingController();
   final _websiteName = TextEditingController();
+  final _additionalLinks = ContactLinksController();
   final _personalForm = GlobalKey<FormState>();
   Set<String> _editedLinks = {};
 
@@ -95,7 +149,11 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   bool _leaving = false;
   Future<void> _draftWrites = Future.value();
   String? _loadError;
-  String get _draftKey => widget.documentId ?? 'new';
+  String? _customSectionId;
+  Map<String, String> _sectionTitles = {};
+  List<String> _removedSections = [];
+  String get _draftKey =>
+      widget.importDraft ? importDraftKey : widget.documentId ?? 'new';
   List<TextEditingController> get _controllers => [
     _nameController,
     _titleController,
@@ -144,10 +202,16 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
       profileSyncPending: _profileSyncPending,
       pendingDocumentId: _profileSyncPending ? _document?.id : null,
       profileMergeBaseline: _profileMergeBaseline,
+      activeCustomSectionId: _customSectionId,
+      sectionTitles: _sectionTitles,
+      removedSections: _removedSections,
     );
-    final write = _draftWrites
-        .catchError((Object _) {})
-        .then((_) => backend.saveCvDraft(profile.id, _draftKey, draft));
+    final write = _draftWrites.catchError((Object _) {}).then((_) async {
+      await backend.saveCvDraft(profile.id, _draftKey, draft);
+      if (mounted && widget.importDraft) {
+        ref.invalidate(importDraftProvider(profile.id));
+      }
+    });
     _draftWrites = write.catchError((Object error, StackTrace stack) {
       _draftDirty = true;
       Error.throwWithStackTrace(error, stack);
@@ -185,14 +249,26 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     for (final controller in _controllers) {
       controller.addListener(_draftChanged);
     }
+    _additionalLinks.addListener(_draftChanged);
     _load();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.importDraft && state != AppLifecycleState.resumed && !_saving) {
+      // Flush recent edits before Android suspends the app, even when the
+      // normal autosave debounce has not elapsed yet.
+      unawaited(_saveDraft().catchError((Object _) {}));
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _draftTimer?.cancel();
     if (_hasDraftChanges && !_hydrating && !_saving) {
       unawaited(_saveDraft().catchError((Object _) {}));
@@ -209,6 +285,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
     _linkedinName.dispose();
     _githubName.dispose();
     _websiteName.dispose();
+    _additionalLinks.dispose();
     super.dispose();
   }
 
@@ -252,10 +329,37 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
           (widget.documentId == null
               ? UserProfile(id: userId)
               : _profileMergeBaseline ?? UserProfile(id: userId));
+      if (_document != null) {
+        for (final step in _WizardStep.values.take(6)) {
+          final kind = step == _WizardStep.personal
+              ? SectionKind.personalDetails
+              : SectionKind.values.firstWhere((kind) => kind.name == step.name);
+          final section = _document!.design.sectionOf(kind);
+          if ((section?.customTitle ?? '').trim().isNotEmpty) {
+            _sectionTitles[step.name] = section!.customTitle!;
+          }
+          if (step != _WizardStep.personal && section?.visible == false) {
+            _removedSections.add(step.name);
+          }
+        }
+      }
       if (draft != null) {
+        _customSectionId = draft.activeCustomSectionId;
+        _sectionTitles = {..._sectionTitles, ...draft.sectionTitles};
+        _removedSections = {
+          ..._removedSections,
+          ...draft.removedSections,
+        }.toList();
         _currentStep = _WizardStep
             .values[draft.step.clamp(0, _WizardStep.values.length - 1)];
         _hasDraftChanges = true;
+      }
+      if (_currentStep == _WizardStep.customEntries &&
+          !_profile!.customSections.any(
+            (section) => section.id == _customSectionId,
+          ) &&
+          _profile!.customSections.isNotEmpty) {
+        _customSectionId = _profile!.customSections.first.id;
       }
     } catch (_) {
       if (mounted) {
@@ -297,6 +401,10 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         _githubController.text,
         _websiteController.text,
       }..remove('');
+      _additionalLinks.load(
+        details.links.where((url) => !_editedLinks.contains(url)).toList(),
+        details.linkLabels,
+      );
       _summaryController.text = details.summary ?? '';
     }
     if (!mounted) return;
@@ -308,9 +416,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
 
   UserProfile _captureProfile() {
     final userId = _profile!.id;
-    final links = <String>[
-      ...?_profile?.details.links.where((url) => !_editedLinks.contains(url)),
-    ];
+    final links = <String>[..._additionalLinks.urls];
     if (_linkedinController.text.trim().isNotEmpty) {
       links.add(_linkedinController.text.trim());
     }
@@ -322,7 +428,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
     }
     final labels =
         {
-          ...?_profile?.details.linkLabels,
+          ..._additionalLinks.labels,
           for (final pair in [
             (_linkedinController, _linkedinName),
             (_githubController, _githubName),
@@ -414,7 +520,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
                 : document.title,
             updatedAtIso: () => now,
             profileSnapshot: _profile,
-            design: withProfileCustomSections(document.design, _profile!),
+            design: _pageDesign(document.design),
             version: document.version + 1,
           ),
         );
@@ -434,6 +540,9 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
     _profileSyncPending = false;
     await _draftWrites.catchError((Object _) {});
     await _backend!.deleteCvDraft(userId, _draftKey);
+    if (mounted && widget.importDraft) {
+      ref.invalidate(importDraftProvider(userId));
+    }
     _hasDraftChanges = false;
     _draftDirty = false;
     ref.invalidate(profileProvider(userId));
@@ -441,18 +550,185 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   }
 
   void _nextStep() {
-    if (_currentStep.index < _WizardStep.values.length - 1) {
-      setState(() => _currentStep = _WizardStep.values[_currentStep.index + 1]);
+    final index = _pages.indexWhere(
+      (page) =>
+          page.$1 == _currentStep &&
+          page.$2 ==
+              (_currentStep == _WizardStep.customEntries
+                  ? _customSectionId
+                  : null),
+    );
+    if (index >= 0 && index + 1 < _pages.length) _selectPage(_pages[index + 1]);
+  }
+
+  void _prevStep() {
+    final index = _pages.indexWhere(
+      (page) =>
+          page.$1 == _currentStep &&
+          page.$2 ==
+              (_currentStep == _WizardStep.customEntries
+                  ? _customSectionId
+                  : null),
+    );
+    if (index > 0) _selectPage(_pages[index - 1]);
+  }
+
+  List<(_WizardStep, String?)> get _pages => [
+    for (final step in _WizardStep.values.take(6))
+      if (!_removedSections.contains(step.name)) (step, null),
+    if (_profile!.customSections.isEmpty)
+      (_WizardStep.customEntries, null)
+    else
+      for (final section in _profile!.customSections)
+        (_WizardStep.customEntries, section.id),
+    (_WizardStep.review, null),
+  ];
+
+  void _selectPage((_WizardStep, String?) page) {
+    setState(() {
+      _currentStep = page.$1;
+      _customSectionId = page.$2;
+    });
+    _draftChanged();
+  }
+
+  Future<String?> _sectionName(String initial) => showDialog<String>(
+    context: context,
+    builder: (_) => _SectionNameDialog(initial: initial),
+  );
+
+  Future<void> _pageAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.tr('draftSaveFailed'))));
+      }
+    }
+  }
+
+  Future<void> _addSectionPage() async {
+    final name = await _sectionName('');
+    if (!mounted || name == null || name.trim().isEmpty) return;
+    final section = CustomSection(
+      id: newId(),
+      title: name.trim(),
+      category: CustomSectionCategory.projects,
+    );
+    await _persistEntries(
+      _captureProfile().copyWith(
+        customSections: [..._profile!.customSections, section],
+      ),
+    );
+    if (mounted) _selectPage((_WizardStep.customEntries, section.id));
+  }
+
+  Future<void> _renamePage() async {
+    final name = await _sectionName(_stepLabel(context));
+    if (!mounted || name == null || name.trim().isEmpty) return;
+    if (_currentStep == _WizardStep.customEntries && _customSectionId != null) {
+      await _persistEntries(
+        _profile!.copyWith(
+          customSections: [
+            for (final section in _profile!.customSections)
+              section.id == _customSectionId
+                  ? section.copyWith(title: name.trim())
+                  : section,
+          ],
+        ),
+      );
+    } else {
+      setState(() => _sectionTitles[_currentStep.name] = name.trim());
       _draftChanged();
     }
   }
 
-  void _prevStep() {
-    if (_currentStep.index > 0) {
-      setState(() => _currentStep = _WizardStep.values[_currentStep.index - 1]);
-      _draftChanged();
+  Future<void> _deletePage() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(context.tr('deleteSection')),
+        content: Text(context.tr('deleteSectionConfirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(context.tr('delete')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    final before = _pages;
+    final index = before.indexWhere(
+      (page) =>
+          page.$1 == _currentStep &&
+          page.$2 ==
+              (_currentStep == _WizardStep.customEntries
+                  ? _customSectionId
+                  : null),
+    );
+    var profile = _captureProfile();
+    final previousRemoved = [..._removedSections];
+    if (_currentStep == _WizardStep.customEntries) {
+      profile = profile.copyWith(
+        customSections: profile.customSections
+            .where((s) => s.id != _customSectionId)
+            .toList(),
+      );
+    } else {
+      _removedSections.add(_currentStep.name);
+      profile = switch (_currentStep) {
+        _WizardStep.experience => profile.copyWith(experiences: []),
+        _WizardStep.education => profile.copyWith(education: []),
+        _WizardStep.projects => profile.copyWith(projects: []),
+        _WizardStep.skills => profile.copyWith(skills: []),
+        _WizardStep.languages => profile.copyWith(languages: []),
+        _ => profile,
+      };
     }
+    try {
+      await _persistEntries(profile);
+    } catch (_) {
+      _removedSections = previousRemoved;
+      rethrow;
+    }
+    if (mounted) _selectPage(_pages[index.clamp(0, _pages.length - 1)]);
   }
+
+  DocumentDesign _pageDesign(DocumentDesign design) => design.copyWith(
+    sections: [
+      for (final section in withProfileCustomSections(
+        design,
+        _profile!,
+      ).sections)
+        section.copyWith(
+          customTitle: section.kind == SectionKind.custom
+              ? () => _profile!.customSections
+                    .where((page) => page.id == section.customSectionId)
+                    .firstOrNull
+                    ?.title
+              : _sectionTitles.containsKey(
+                  section.kind == SectionKind.personalDetails
+                      ? 'personal'
+                      : section.kind.name,
+                )
+              ? () =>
+                    _sectionTitles[section.kind == SectionKind.personalDetails
+                        ? 'personal'
+                        : section.kind.name]
+              : null,
+          visible: _removedSections.contains(section.kind.name)
+              ? false
+              : section.visible,
+        ),
+    ],
+  );
 
   void _skipToReview() {
     if (!(_personalForm.currentState?.validate() ?? true)) return;
@@ -509,6 +785,26 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
             onPressed: _saving ? null : _home,
           ),
           actions: [
+            IconButton(
+              tooltip: context.tr('addEntry'),
+              onPressed: _saving ? null : () => _pageAction(_addSectionPage),
+              icon: const Icon(Icons.add),
+            ),
+            if (_currentStep != _WizardStep.review)
+              IconButton(
+                tooltip: context.tr('renameSection'),
+                onPressed: _saving ? null : () => _pageAction(_renamePage),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            if (_currentStep != _WizardStep.personal &&
+                _currentStep != _WizardStep.review &&
+                (_currentStep != _WizardStep.customEntries ||
+                    _customSectionId != null))
+              IconButton(
+                tooltip: context.tr('deleteSection'),
+                onPressed: _saving ? null : () => _pageAction(_deletePage),
+                icon: const Icon(Icons.delete_outline),
+              ),
             if (_currentStep != _WizardStep.review)
               TextButton(
                 onPressed: _skipToReview,
@@ -531,7 +827,17 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
           child: Column(
             children: [
               LinearProgressIndicator(
-                value: (_currentStep.index + 1) / _WizardStep.values.length,
+                value:
+                    (_pages.indexWhere(
+                          (page) =>
+                              page.$1 == _currentStep &&
+                              page.$2 ==
+                                  (_currentStep == _WizardStep.customEntries
+                                      ? _customSectionId
+                                      : null),
+                        ) +
+                        1) /
+                    _pages.length,
                 minHeight: 4,
                 backgroundColor: Theme.of(context).dividerColor,
                 valueColor: AlwaysStoppedAnimation(
@@ -547,7 +853,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
                         maxWidth: AppSpacing.formWidth,
                       ),
                       child: AppContentTransition(
-                        identity: _currentStep,
+                        identity: '${_currentStep.name}:$_customSectionId',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -647,6 +953,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
                                       _profile = UserProfile(id: _profile!.id);
                                       _currentStep = _WizardStep.personal;
                                       _editedLinks = {};
+                                      _additionalLinks.load([], {});
                                     });
                                     _hydrating = false;
                                   }
@@ -684,6 +991,16 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   }
 
   String _stepLabel(BuildContext context) {
+    if (_currentStep == _WizardStep.customEntries && _customSectionId != null) {
+      return _profile!.customSections
+              .where((s) => s.id == _customSectionId)
+              .firstOrNull
+              ?.title ??
+          context.tr('customEntries');
+    }
+    if (_sectionTitles.containsKey(_currentStep.name)) {
+      return _sectionTitles[_currentStep.name]!;
+    }
     switch (_currentStep) {
       case _WizardStep.personal:
         return context.tr('stepPersonal');
@@ -741,6 +1058,9 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         return _buildLanguagesStep();
       case _WizardStep.customEntries:
         return CustomEntriesStep(
+          key: ValueKey(_customSectionId),
+          sectionId: _customSectionId,
+          onAddSection: () => _pageAction(_addSectionPage),
           profile: _profile!,
           mediaRepository: _backend!,
           onSave: _persistEntries,
@@ -830,6 +1150,8 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
             displayName: _websiteName,
             hint: 'https://yourwebsite.com',
           ),
+          const SizedBox(height: AppSpacing.sm),
+          ContactLinksEditor(controller: _additionalLinks),
           const SizedBox(height: AppSpacing.md),
           Text(
             context.tr('summary'),
@@ -948,7 +1270,10 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
   }
 
   Widget _buildProjectsStep() {
-    final projects = _profile?.projects ?? const <ProjectEntry>[];
+    final projects = newestEntriesFirst(
+      _profile?.projects ?? const <ProjectEntry>[],
+      (entry) => entry.dateRange,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -988,9 +1313,17 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
               ),
               trailing: IconButton(
                 icon: const Icon(AppIcons.delete),
-                onPressed: () => _deleteProject(index),
+                onPressed: () => _deleteProject(
+                  _profile!.projects.indexWhere(
+                    (entry) => entry.id == project.id,
+                  ),
+                ),
               ),
-              onTap: () => _editProject(index),
+              onTap: () => _editProject(
+                _profile!.projects.indexWhere(
+                  (entry) => entry.id == project.id,
+                ),
+              ),
             ),
           );
         }),
@@ -1100,10 +1433,31 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
     // Explicit element types are essential here: `?? []` would make the loop
     // variables `dynamic`, and dynamic dispatch cannot see the DateRange
     // formatting extension, which is exactly the crash this guards against.
-    final experiences = profile?.experiences ?? const <ExperienceEntry>[];
-    final education = profile?.education ?? const <EducationEntry>[];
-    final skills = profile?.skills ?? const <SkillEntry>[];
-    final languages = profile?.languages ?? const <LanguageEntry>[];
+    final experiences = (profile?.experiences ?? const <ExperienceEntry>[])
+        .where(
+          (entry) =>
+              entry.visible &&
+              [
+                entry.position,
+                entry.company,
+                ...entry.descriptions,
+              ].any((value) => value?.trim().isNotEmpty ?? false),
+        );
+    final education = (profile?.education ?? const <EducationEntry>[]).where(
+      (entry) =>
+          entry.visible &&
+          [
+            entry.institution,
+            entry.qualification,
+            entry.description,
+          ].any((value) => value?.trim().isNotEmpty ?? false),
+    );
+    final skills = (profile?.skills ?? const <SkillEntry>[]).where(
+      (entry) => entry.visible && (entry.name ?? '').trim().isNotEmpty,
+    );
+    final languages = (profile?.languages ?? const <LanguageEntry>[]).where(
+      (entry) => entry.visible && entry.name.trim().isNotEmpty,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1146,7 +1500,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         _ReviewSectionCard(
-          title: context.tr('stepExperience'),
+          title: _sectionTitles['experience'] ?? context.tr('stepExperience'),
           icon: AppIcons.portfolio,
           children: [
             for (final exp in experiences)
@@ -1159,7 +1513,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         _ReviewSectionCard(
-          title: context.tr('stepEducation'),
+          title: _sectionTitles['education'] ?? context.tr('stepEducation'),
           icon: AppIcons.education,
           children: [
             for (final edu in education)
@@ -1172,10 +1526,17 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         _ReviewSectionCard(
-          title: context.tr('stepProjects'),
+          title: _sectionTitles['projects'] ?? context.tr('stepProjects'),
           icon: AppIcons.projects,
           children: [
-            for (final project in profile?.projects ?? <ProjectEntry>[])
+            for (final project
+                in newestEntriesFirst(
+                  profile?.projects ?? <ProjectEntry>[],
+                  (entry) => entry.dateRange,
+                ).where(
+                  (entry) =>
+                      entry.visible && (entry.title ?? '').trim().isNotEmpty,
+                ))
               _ReviewRow(
                 label: project.title ?? '',
                 value: [
@@ -1184,13 +1545,14 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
                   project.technologies.join(', '),
                   project.demoUrl ?? '',
                   project.sourceUrl ?? '',
+                  project.websiteUrl ?? '',
                 ].where((value) => value.isNotEmpty).join('\n'),
               ),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
         _ReviewSectionCard(
-          title: context.tr('stepSkills'),
+          title: _sectionTitles['skills'] ?? context.tr('stepSkills'),
           icon: AppIcons.skills,
           children: [
             for (final skill in skills)
@@ -1205,7 +1567,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
         ),
         const SizedBox(height: AppSpacing.md),
         _ReviewSectionCard(
-          title: context.tr('stepLanguages'),
+          title: _sectionTitles['languages'] ?? context.tr('stepLanguages'),
           icon: AppIcons.language,
           children: [
             for (final lang in languages)
@@ -1224,9 +1586,13 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen> {
             title: section.title,
             icon: AppIcons.viewAgenda,
             children: [
-              for (final entry in section.entries.where(
-                (entry) => entry.visible,
-              )) ...[
+              for (final entry
+                  in newestEntriesFirst(
+                    section.entries,
+                    (entry) => entry.dateRange,
+                  ).where(
+                    (entry) => entry.visible && hasCustomEntryContent(entry),
+                  )) ...[
                 _ReviewRow(
                   label: entry.title,
                   value: [
@@ -1516,6 +1882,7 @@ class _ReviewSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),

@@ -47,16 +47,26 @@ class CvBuilderDraft {
     this.pendingDocumentId,
     this.profileMergeBaseline,
     this.profileSyncPending = false,
+    this.activeCustomSectionId,
+    this.sectionTitles = const {},
+    this.removedSections = const [],
   });
   final UserProfile profile;
   final int step;
   final String? pendingDocumentId;
   final UserProfile? profileMergeBaseline;
   final bool profileSyncPending;
+  final String? activeCustomSectionId;
+  final Map<String, String> sectionTitles;
+  final List<String> removedSections;
   Map<String, dynamic> toJson() => {
     'profile': profile.toJson(),
     'step': step,
     'wizardVersion': 2,
+    if (activeCustomSectionId != null)
+      'activeCustomSectionId': activeCustomSectionId,
+    'sectionTitles': sectionTitles,
+    'removedSections': removedSections,
     if (profileSyncPending) 'profileSyncPending': true,
     if (profileSyncPending) 'pendingDocumentId': pendingDocumentId,
     if (profileSyncPending)
@@ -74,6 +84,13 @@ class CvBuilderDraft {
       Map<String, dynamic>.from(json['profile'] as Map),
     ),
     step: _restoreStep(json),
+    activeCustomSectionId: json['activeCustomSectionId'] as String?,
+    sectionTitles: Map<String, String>.from(
+      json['sectionTitles'] as Map? ?? const {},
+    ),
+    removedSections: (json['removedSections'] as List? ?? const [])
+        .whereType<String>()
+        .toList(),
     pendingDocumentId: json['pendingDocumentId'] as String?,
     profileSyncPending: json['profileSyncPending'] == true,
     profileMergeBaseline: json['profileMergeBaseline'] is Map

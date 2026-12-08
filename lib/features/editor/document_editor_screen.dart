@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../core/widgets/app_surfaces.dart';
 
 import '../cv_design/cv_design_settings_screen.dart';
+import '../cv_design/design_controls.dart';
+import '../cv_design/skills_layout_controls.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -324,11 +326,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
         onSave: _save,
         onExport: _openExport,
         titleController: _titleController,
-        additionalControls: ExpansionTile(
-          key: PageStorageKey('cv-document-layout-${_document!.id}'),
-          title: const UiText('Document layout & sections'),
-          children: [_buildControls(embedded: true)],
-        ),
+        additionalControls: _buildCvLayoutControls(),
       );
     }
     return Scaffold(
@@ -436,6 +434,89 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
             i,
             resolver,
             key: ValueKey('section-${_design.sections[i].id}'),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCvLayoutControls() {
+    final resolved = _previewResolved();
+    final populated =
+        resolved?.sections
+            .where((s) => !s.isEmpty && !s.isPageBreak)
+            .toList() ??
+        const <ResolvedSection>[];
+    void move(int index, int delta) {
+      final sections = [...resolved!.design.sections];
+      final current = sections.indexWhere(
+        (s) => s.id == populated[index].config.id,
+      );
+      final target = sections.indexWhere(
+        (s) => s.id == populated[index + delta].config.id,
+      );
+      final item = sections[current];
+      sections[current] = sections[target];
+      sections[target] = item;
+      _setSections(sections);
+    }
+
+    final skills = populated.expand((section) => section.skills).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DesignCard(
+          title: context.tr('documentTitle'),
+          children: [
+            TextField(
+              controller: _titleController,
+              decoration: InputDecoration(
+                hintText: context.tr('documentTitle'),
+              ),
+            ),
+          ],
+        ),
+        DesignCard(
+          title: context.tr('layout'),
+          children: [_buildLayoutControls(context)],
+        ),
+        if (populated.isNotEmpty)
+          DesignCard(
+            title: context.tr('sectionLayout'),
+            children: [
+              for (var i = 0; i < populated.length; i++)
+                Row(
+                  key: ValueKey('cv-section-order:${populated[i].config.id}'),
+                  children: [
+                    Expanded(child: Text(populated[i].title)),
+                    IconButton(
+                      key: ValueKey('section-up:${populated[i].config.id}'),
+                      tooltip: context.tr(
+                        'moveSectionUp',
+                        args: {'section': populated[i].title},
+                      ),
+                      icon: const Icon(Icons.arrow_upward),
+                      onPressed: i > 0 ? () => move(i, -1) : null,
+                    ),
+                    IconButton(
+                      key: ValueKey('section-down:${populated[i].config.id}'),
+                      tooltip: context.tr(
+                        'moveSectionDown',
+                        args: {'section': populated[i].title},
+                      ),
+                      icon: const Icon(Icons.arrow_downward),
+                      onPressed: i < populated.length - 1
+                          ? () => move(i, 1)
+                          : null,
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        if (skills.isNotEmpty)
+          SkillsLayoutControls(
+            skills: skills,
+            design: _design,
+            onChanged: (design) => setState(() => _design = design),
           ),
       ],
     );

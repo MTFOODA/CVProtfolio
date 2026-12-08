@@ -476,6 +476,9 @@ class PresentationConfig {
     this.projectCardStyle = 'card',
     this.projectImageAspectRatio = 1.6,
     this.showProjectTechChips = true,
+    this.skillsStyle = 'chips',
+    this.skillsColumns = 2,
+    this.skillGroups = const {},
   });
 
   final DividerStyle dividerStyle;
@@ -514,6 +517,11 @@ class PresentationConfig {
   final double projectImageAspectRatio;
   final bool showProjectTechChips;
 
+  /// CV-only skills presentation. Group assignments override profile categories.
+  final String skillsStyle;
+  final int skillsColumns;
+  final Map<String, String> skillGroups;
+
   PresentationConfig copyWith({
     DividerStyle? dividerStyle,
     AvatarShape? avatarShape,
@@ -532,6 +540,9 @@ class PresentationConfig {
     String? projectCardStyle,
     double? projectImageAspectRatio,
     bool? showProjectTechChips,
+    String? skillsStyle,
+    int? skillsColumns,
+    Map<String, String>? skillGroups,
   }) => PresentationConfig(
     dividerStyle: dividerStyle ?? this.dividerStyle,
     avatarShape: avatarShape ?? this.avatarShape,
@@ -551,31 +562,56 @@ class PresentationConfig {
     projectImageAspectRatio:
         projectImageAspectRatio ?? this.projectImageAspectRatio,
     showProjectTechChips: showProjectTechChips ?? this.showProjectTechChips,
+    skillsStyle: skillsStyle ?? this.skillsStyle,
+    skillsColumns: skillsColumns ?? this.skillsColumns,
+    skillGroups: skillGroups ?? this.skillGroups,
   );
 
-  factory PresentationConfig.fromJson(Map<String, dynamic> json) =>
-      PresentationConfig(
-        dividerStyle: const DividerStyleConverter().fromJson(
-          json['dividerStyle'],
-        ),
-        avatarShape: const AvatarShapeConverter().fromJson(json['avatarShape']),
-        avatarSize: (json['avatarSize'] as num?)?.toDouble() ?? 72.0,
-        showContactIcons: json['showContactIcons'] as bool? ?? true,
-        contactInline: json['contactInline'] as bool? ?? false,
-        showSectionIcons: json['showSectionIcons'] as bool? ?? true,
-        headerStyle: '${json['headerStyle'] ?? 'split'}',
-        contactArrangement: json['contactArrangement'] as String?,
-        contactIconStyle: '${json['contactIconStyle'] ?? 'plain'}',
-        contactIconSize: (json['contactIconSize'] as num?)?.toDouble(),
-        showContactLabels: json['showContactLabels'] as bool? ?? false,
-        identityArrangement: '${json['identityArrangement'] ?? 'stacked'}',
-        dateLocationPosition: '${json['dateLocationPosition'] ?? 'belowTitle'}',
-        organizationPosition: '${json['organizationPosition'] ?? 'belowTitle'}',
-        projectCardStyle: '${json['projectCardStyle'] ?? 'card'}',
-        projectImageAspectRatio:
-            (json['projectImageAspectRatio'] as num?)?.toDouble() ?? 1.6,
-        showProjectTechChips: json['showProjectTechChips'] as bool? ?? true,
-      );
+  factory PresentationConfig.fromJson(
+    Map<String, dynamic> json,
+  ) => PresentationConfig(
+    dividerStyle: const DividerStyleConverter().fromJson(json['dividerStyle']),
+    avatarShape: const AvatarShapeConverter().fromJson(json['avatarShape']),
+    avatarSize: (json['avatarSize'] as num?)?.toDouble() ?? 72.0,
+    showContactIcons: json['showContactIcons'] as bool? ?? true,
+    contactInline: json['contactInline'] as bool? ?? false,
+    showSectionIcons: json['showSectionIcons'] as bool? ?? true,
+    headerStyle: '${json['headerStyle'] ?? 'split'}',
+    contactArrangement: json['contactArrangement'] as String?,
+    contactIconStyle: '${json['contactIconStyle'] ?? 'plain'}',
+    contactIconSize: (json['contactIconSize'] as num?)?.toDouble(),
+    showContactLabels: json['showContactLabels'] as bool? ?? false,
+    identityArrangement: '${json['identityArrangement'] ?? 'stacked'}',
+    dateLocationPosition: '${json['dateLocationPosition'] ?? 'belowTitle'}',
+    organizationPosition: '${json['organizationPosition'] ?? 'belowTitle'}',
+    projectCardStyle: '${json['projectCardStyle'] ?? 'card'}',
+    projectImageAspectRatio:
+        (json['projectImageAspectRatio'] as num?)?.toDouble() ?? 1.6,
+    showProjectTechChips: json['showProjectTechChips'] as bool? ?? true,
+    skillsStyle:
+        const [
+          'chips',
+          'grouped',
+          'comma',
+          'columns',
+          'rows',
+        ].contains(json['skillsStyle'])
+        ? json['skillsStyle'] == 'rows'
+              ? 'columns'
+              : json['skillsStyle'] as String
+        : 'chips',
+    skillsColumns:
+        ((json['skillsColumns'] as num? ?? json['skillsRows'] as num?)
+                    ?.toInt() ??
+                2)
+            .clamp(2, 3),
+    skillGroups: json['skillGroups'] is Map
+        ? {
+            for (final entry in (json['skillGroups'] as Map).entries)
+              if (entry.value is String) '${entry.key}': entry.value as String,
+          }
+        : const {},
+  );
 
   Map<String, dynamic> toJson() => {
     'dividerStyle': const DividerStyleConverter().toJson(dividerStyle),
@@ -595,6 +631,9 @@ class PresentationConfig {
     'projectCardStyle': projectCardStyle,
     'projectImageAspectRatio': projectImageAspectRatio,
     'showProjectTechChips': showProjectTechChips,
+    'skillsStyle': skillsStyle,
+    'skillsColumns': skillsColumns,
+    'skillGroups': skillGroups,
   };
 }
 

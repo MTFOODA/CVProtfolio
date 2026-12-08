@@ -73,9 +73,33 @@ class BiometricLockState {
 class BiometricLockController extends Notifier<BiometricLockState> {
   Future<void>? _loading;
   int _epoch = 0;
+  int _externalActivityDepth = 0;
+  Completer<void>? _resumed;
 
   @override
-  BiometricLockState build() => const BiometricLockState();
+  BiometricLockState build() {
+    ref.onDispose(() {
+      _resumed?.complete();
+      _resumed = null;
+    });
+    return const BiometricLockState();
+  }
+
+  /// A system picker is part of the current operation, even though Android
+  /// pauses our Activity. Never unlock an already locked session. Keep this
+  /// exception scoped to the native operation, including a result delivered
+  /// just before the resumed lifecycle event.
+  Future<T> runExternalActivity<T>(Future<T> Function() action) async {
+    _externalActivityDepth++;
+    try {
+      return await action();
+    } finally {
+      if (ref.mounted && !state.foreground) {
+        await (_resumed ??= Completer<void>()).future;
+      }
+      _externalActivityDepth--;
+    }
+  }
 
   Future<void> load() => _loading ??= _load();
 
@@ -187,15 +211,21 @@ class BiometricLockController extends Notifier<BiometricLockState> {
     }
   }
 
-  void onBackground() {
+  void onBackground({bool forceLock = false}) {
     _epoch++;
     state = state.copyWith(
       foreground: false,
-      locked: state.enabled || state.locked,
+      locked: forceLock || _externalActivityDepth == 0
+          ? state.enabled || state.locked
+          : state.locked,
     );
   }
 
-  void onResume() => state = state.copyWith(foreground: true);
+  void onResume() {
+    state = state.copyWith(foreground: true);
+    _resumed?.complete();
+    _resumed = null;
+  }
 
   void lock() {
     _epoch++;

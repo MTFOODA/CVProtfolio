@@ -79,24 +79,32 @@ class ContactLinkDraft {
 /// Transient form controllers; persisted data stays in ProfileDetails.
 class ContactLinksController extends ChangeNotifier {
   final rows = <ContactLinkDraft>[];
+  void _addRow(ContactLinkDraft row) {
+    row.url.addListener(notifyListeners);
+    row.name.addListener(notifyListeners);
+    rows.add(row);
+  }
+
   void load(List<String> urls, Map<String, String> labels) {
     for (final row in rows) {
       row.dispose();
     }
     rows.clear();
     for (final url in urls) {
-      rows.add(ContactLinkDraft(url, labels[url] ?? ''));
+      _addRow(ContactLinkDraft(url, labels[url] ?? ''));
     }
     notifyListeners();
   }
 
   void add() {
-    rows.add(ContactLinkDraft());
+    _addRow(ContactLinkDraft());
     notifyListeners();
   }
 
   void remove(ContactLinkDraft row) {
     rows.remove(row);
+    row.url.removeListener(notifyListeners);
+    row.name.removeListener(notifyListeners);
     notifyListeners();
     // Dispose after the TextFormFields have left the tree.
     WidgetsBinding.instance.addPostFrameCallback((_) => row.dispose());

@@ -20,6 +20,7 @@ import 'package:cv_portfolio_maker/core/widgets/app_surfaces.dart';
 import 'package:cv_portfolio_maker/core/branding/app_branding.dart';
 import 'package:cv_portfolio_maker/core/utils/utils.dart';
 import 'package:cv_portfolio_maker/features/cv_builder/cv_builder_wizard_screen.dart';
+import 'package:cv_portfolio_maker/features/cv_builder/cv_import_flow.dart';
 
 import 'package:cv_portfolio_maker/features/settings/settings_screen.dart';
 
@@ -103,6 +104,8 @@ class _DashboardHome extends ConsumerStatefulWidget {
 }
 
 class _DashboardHomeState extends ConsumerState<_DashboardHome> {
+  bool _importing = false;
+
   Future<void> _refresh() async {
     final userId = ref.read(sessionProvider2).value?.id;
     if (userId != null) {
@@ -110,6 +113,7 @@ class _DashboardHomeState extends ConsumerState<_DashboardHome> {
       ref.invalidate(profileProvider(userId));
       ref.invalidate(sharesProvider(userId));
       ref.invalidate(downloadCountProvider(userId));
+      ref.invalidate(importDraftProvider(userId));
       await ref.read(downloadCountProvider(userId).future);
     }
   }
@@ -127,6 +131,7 @@ class _DashboardHomeState extends ConsumerState<_DashboardHome> {
     final profileAsync = ref.watch(profileProvider(userId));
     final sharesAsync = ref.watch(sharesProvider(userId));
     final downloads = ref.watch(downloadCountProvider(userId)).value ?? 0;
+    final importDraft = ref.watch(importDraftProvider(userId)).value;
 
     final documents = documentsAsync.value ?? const <CvDocument>[];
     final cvs = documents.where((d) => d.type == DocumentType.cv).toList();
@@ -151,6 +156,10 @@ class _DashboardHomeState extends ConsumerState<_DashboardHome> {
                 onSettings: () => context.go('/settings'),
                 onProfile: () => context.push('/profile'),
                 onBuild: () => _createCv(userId),
+                onImport: () => _importCv(userId),
+                onResumeImport: importDraft == null
+                    ? null
+                    : () => _resumeImport(userId),
                 onPortfolio: () => context.push('/portfolio'),
               ),
               Padding(
@@ -269,9 +278,28 @@ class _DashboardHomeState extends ConsumerState<_DashboardHome> {
     );
   }
 
+  Future<void> _importCv(String userId) async {
+    if (_importing) return;
+    _importing = true;
+    try {
+      await runCvImport(context, ref, userId);
+    } finally {
+      _importing = false;
+    }
+    if (mounted) ref.invalidate(documentsProvider(userId));
+  }
+
   Future<void> _createCv(String userId) async {
     await context.push('/wizard');
     if (mounted) ref.invalidate(documentsProvider(userId));
+  }
+
+  Future<void> _resumeImport(String userId) async {
+    await context.push('/wizard/import');
+    if (mounted) {
+      ref.invalidate(importDraftProvider(userId));
+      ref.invalidate(documentsProvider(userId));
+    }
   }
 
   void _preview(CvDocument document) => context.push('/doc/${document.id}');
@@ -346,6 +374,8 @@ class _DashboardHeader extends StatelessWidget {
     required this.onSettings,
     required this.onProfile,
     required this.onBuild,
+    required this.onImport,
+    this.onResumeImport,
     required this.onPortfolio,
   });
 
@@ -354,6 +384,8 @@ class _DashboardHeader extends StatelessWidget {
   final VoidCallback onSettings;
   final VoidCallback onProfile;
   final VoidCallback onBuild;
+  final VoidCallback onImport;
+  final VoidCallback? onResumeImport;
   final VoidCallback onPortfolio;
 
   @override
@@ -369,81 +401,122 @@ class _DashboardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  AppInteractive(
-                    child: InkWell(
-                      onTap: onProfile,
-                      borderRadius: BorderRadius.circular(28),
-                      child: Tooltip(
-                        message: context.tr('profileDetails'),
-                        child: CircleAvatar(
-                          radius: 24,
-                          backgroundColor: AppPalette.accent,
-                          backgroundImage: avatar.isNotEmpty
-                              ? NetworkImage(avatar)
-                              : null,
-                          child: avatar.isEmpty
-                              ? Text(
-                                  first.isEmpty ? '?' : first[0].toUpperCase(),
-                                  style: const TextStyle(
-                                    color: AppPalette.primaryDark,
-                                    fontWeight: AppTypography.semibold,
-                                    fontSize: 20,
-                                  ),
-                                )
-                              : null,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final identity = Row(
+                    children: [
+                      AppInteractive(
+                        child: InkWell(
+                          onTap: onProfile,
+                          borderRadius: BorderRadius.circular(28),
+                          child: Tooltip(
+                            message: context.tr('profileDetails'),
+                            child: CircleAvatar(
+                              radius: 24,
+                              backgroundColor: AppPalette.accent,
+                              backgroundImage: avatar.isNotEmpty
+                                  ? NetworkImage(avatar)
+                                  : null,
+                              child: avatar.isEmpty
+                                  ? Text(
+                                      first.isEmpty
+                                          ? '?'
+                                          : first[0].toUpperCase(),
+                                      style: const TextStyle(
+                                        color: AppPalette.primaryDark,
+                                        fontWeight: AppTypography.semibold,
+                                        fontSize: 20,
+                                      ),
+                                    )
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            UiText(
+                              '${context.tr('welcomeBack')},',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  first.isEmpty
+                                      ? context.tr('dashboard')
+                                      : first,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                  final actions = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                        child: Hero(
+                          tag: 'app-brand-mark',
+                          child: Image.asset(
+                            kAppLogoAsset,
+                            width: 36,
+                            height: 36,
+                            semanticLabel: kAppDisplayName,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      const AppInfoButton(
+                        buttonKey: ValueKey('home-app-about'),
+                      ),
+                      IconButton(
+                        key: const ValueKey('home-settings'),
+                        tooltip: context.tr('settings'),
+                        icon: const Icon(AppIcons.settings),
+                        onPressed: onSettings,
+                      ),
+                    ],
+                  );
+                  if (constraints.maxWidth < 480) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        UiText(
-                          '${context.tr('welcomeBack')},',
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: actions,
                         ),
-                        Text(
-                          first.isEmpty ? context.tr('dashboard') : first,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        identity,
                       ],
-                    ),
-                  ),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                    child: Hero(
-                      tag: 'app-brand-mark',
-                      child: Image.asset(
-                        kAppLogoAsset,
-                        width: 36,
-                        height: 36,
-                        semanticLabel: kAppDisplayName,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const AppInfoButton(buttonKey: ValueKey('home-app-about')),
-                  IconButton(
-                    key: const ValueKey('home-settings'),
-                    tooltip: context.tr('settings'),
-                    icon: const Icon(AppIcons.settings),
-                    onPressed: onSettings,
-                  ),
-                ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: identity),
+                      const SizedBox(width: AppSpacing.md),
+                      actions,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
                 context.tr('careerChapter'),
                 style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: AppSpacing.compact),
-              Text(
-                context.tr('atagline'),
-                style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: AppSpacing.lg),
               Wrap(
@@ -460,6 +533,18 @@ class _DashboardHeader extends StatelessWidget {
                     icon: const Icon(AppIcons.link, size: 18),
                     label: Text(context.tr('portfolio')),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: onImport,
+                    icon: const Icon(Icons.upload_file_outlined, size: 18),
+                    label: Text(context.tr('importCv')),
+                  ),
+                  if (onResumeImport != null)
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('resume-import-draft'),
+                      onPressed: onResumeImport,
+                      icon: const Icon(Icons.edit_note_outlined, size: 20),
+                      label: Text(context.tr('resumeImportedCv')),
+                    ),
                 ],
               ),
             ],

@@ -3,6 +3,7 @@ import '../widgets/description_items_editor.dart';
 import '../utils/project_media.dart';
 import '../utils/project_links.dart';
 import '../design/entry_heading.dart';
+import '../design/skills_layout.dart';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -534,11 +535,72 @@ class _DocumentSection extends StatelessWidget {
       case SectionKind.education:
         return [for (final e in section.education) _education(context, e)];
       case SectionKind.skills:
+        final groups = skillsLayout(section.skills, presentation);
+        if (groups.isEmpty) return const [];
+        if (presentation.skillsStyle == 'columns') {
+          return [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < groups.single.columns.length; i++) ...[
+                  if (i > 0) SizedBox(width: spacing.itemSpacing),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final skill in groups.single.columns[i])
+                          Padding(
+                            padding: EdgeInsets.only(
+                              bottom: spacing.itemSpacing / 2,
+                            ),
+                            child: Text(
+                              _label(skill.name, skill.proficiency),
+                              style: bodyStyle,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ];
+        }
         return [
-          _chips(
-            context,
-            section.skills.map((s) => _label(s.name, s.proficiency)),
-          ),
+          for (final group in groups)
+            Padding(
+              padding: EdgeInsets.only(bottom: spacing.itemSpacing / 2),
+              child: group.title != null
+                  ? Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${group.title}: ',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(
+                            text: group.columns.single
+                                .map((s) => _label(s.name, s.proficiency))
+                                .join(', '),
+                          ),
+                        ],
+                      ),
+                      style: bodyStyle,
+                    )
+                  : presentation.skillsStyle == 'comma'
+                  ? Text(
+                      group.columns.single
+                          .map((s) => _label(s.name, s.proficiency))
+                          .join(', '),
+                      style: bodyStyle,
+                    )
+                  : _chips(
+                      context,
+                      group.columns.single.map(
+                        (s) => _label(s.name, s.proficiency),
+                      ),
+                    ),
+            ),
         ];
       case SectionKind.languages:
         return [
@@ -930,9 +992,11 @@ class _EntryHeading extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             if (content.metadata.isEmpty) return heading;
+            final effectiveDateStyle = DefaultTextStyle.of(context).style
+                .merge(dateStyle);
             final metadata = Text(
               content.metadata,
-              style: dateStyle,
+              style: effectiveDateStyle,
               maxLines: presentation.dateLocationPosition == 'right' ? 1 : null,
               softWrap: presentation.dateLocationPosition != 'right',
             );
@@ -943,12 +1007,12 @@ class _EntryHeading extends StatelessWidget {
               );
             }
             final painter = TextPainter(
-              text: TextSpan(text: content.metadata, style: dateStyle),
+              text: TextSpan(text: content.metadata, style: effectiveDateStyle),
               textDirection: Directionality.of(context),
               textScaler: MediaQuery.textScalerOf(context),
               maxLines: 1,
             )..layout();
-            final measured = painter.width + 1;
+            final measured = painter.width.ceilToDouble() + 2;
             painter.dispose();
             if (constraints.maxWidth >= 240 &&
                 measured <= constraints.maxWidth * .6) {

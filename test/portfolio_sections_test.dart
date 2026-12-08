@@ -87,6 +87,136 @@ ResolvedDocument resolve(
 );
 
 void main() {
+  testWidgets(
+    'named project groups have isolated pages on a narrow visitor portfolio',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final opened = <Uri>[];
+      var profile = const UserProfile(
+        id: 'owner',
+        details: ProfileDetails(fullName: 'Ada'),
+        customSections: [
+          CustomSection(
+            id: 'flutter',
+            title: 'Flutter Projects',
+            category: CustomSectionCategory.projects,
+            entries: [
+              CustomEntry(
+                id: 'app',
+                title: 'Mobile App',
+                project: ProjectEntry(
+                  id: 'app',
+                  title: 'Mobile App',
+                  demoUrl: 'https://demo.test',
+                  sourceUrl: 'https://github.com/ada/app',
+                  websiteUrl: 'https://app.test',
+                ),
+              ),
+            ],
+          ),
+          CustomSection(
+            id: 'embedded',
+            title: 'Embedded Projects',
+            category: CustomSectionCategory.projects,
+            entries: [CustomEntry(id: 'garage', title: 'Garage Controller')],
+          ),
+          CustomSection(
+            id: 'empty',
+            title: 'Empty Projects',
+            category: CustomSectionCategory.projects,
+          ),
+        ],
+      );
+      late StateSetter update;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return PublicPortfolioView(
+                  document: _document,
+                  profile: profile,
+                  resolved: resolve(profile),
+                  onOpen: opened.add,
+                  onDownload: () {},
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(NavigationDestination, 'Projects'),
+        findsNothing,
+      );
+      expect(
+        find.widgetWithText(NavigationDestination, 'Empty Projects'),
+        findsNothing,
+      );
+      final flutter = find.widgetWithText(
+        NavigationDestination,
+        'Flutter Projects',
+      );
+      await tester.ensureVisible(flutter);
+      await tester.tap(flutter);
+      await tester.pumpAndSettle();
+      expect(find.text('Mobile App'), findsOneWidget);
+      expect(find.text('Garage Controller'), findsNothing);
+      for (final label in ['Live Demo', 'GitHub', 'Website']) {
+        final link = find.widgetWithText(TextButton, label);
+        await tester.ensureVisible(link);
+        await tester.tap(link);
+        await tester.pumpAndSettle();
+      }
+      expect(opened.map((uri) => uri.toString()), [
+        'https://demo.test',
+        'https://github.com/ada/app',
+        'https://app.test',
+      ]);
+      final embedded = find.widgetWithText(
+        NavigationDestination,
+        'Embedded Projects',
+      );
+      await tester.ensureVisible(embedded);
+      await tester.tap(embedded);
+      await tester.pumpAndSettle();
+      expect(find.text('Garage Controller'), findsOneWidget);
+      expect(find.text('Mobile App'), findsNothing);
+      update(
+        () => profile = profile.copyWith(
+          customSections: [
+            profile.customSections.first,
+            profile.customSections[1].copyWith(title: 'Hardware Work'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Garage Controller'), findsOneWidget);
+      expect(
+        find.widgetWithText(NavigationDestination, 'Hardware Work'),
+        findsOneWidget,
+      );
+      update(
+        () => profile = profile.copyWith(
+          customSections: [profile.customSections.first],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Garage Controller'), findsNothing);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        0,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('visitor portrait reads portfolio visibility and bounded size', (
     tester,
   ) async {
@@ -158,15 +288,25 @@ void main() {
       PortfolioContent(resolve(individuallyHidden), individuallyHidden).pages,
       [PortfolioPage.about],
     );
-    expect(content.pages, PortfolioPage.values);
+    expect(content.pages, [
+      PortfolioPage.about,
+      PortfolioPage.experience,
+      PortfolioPage.projects,
+      const PortfolioPage.projectSection('extra-project', 'Other work'),
+      PortfolioPage.skills,
+      PortfolioPage.credentials,
+    ]);
     expect(
       content.sections(PortfolioPage.credentials).map((s) => s.title),
       contains('My learning journey'),
     );
     expect(
       content
-          .sections(PortfolioPage.projects)
-          .expand((s) => s.customEntries)
+          .sections(
+            const PortfolioPage.projectSection('extra-project', 'Other work'),
+          )
+          .where((section) => section.config.customSectionId == 'extra-project')
+          .expand((s) => s.projects)
           .single
           .title,
       'Second project',
@@ -208,7 +348,7 @@ void main() {
       );
       expect(PortfolioContent(resolve(customOnly), customOnly).pages, [
         PortfolioPage.about,
-        PortfolioPage.projects,
+        const PortfolioPage.projectSection('extra-project', 'Other work'),
       ]);
       final hidden = customOnly.copyWith(
         customSections: [
@@ -303,7 +443,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        3,
+        4,
       );
       expect(find.text('Dart'), findsOneWidget);
       update(() => profile = _profile.copyWith(skills: []));
@@ -319,6 +459,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Senior Engineer'), findsOneWidget);
+      await tester.ensureVisible(
+        find.widgetWithText(NavigationDestination, 'Credentials'),
+      );
       await tester.tap(
         find.widgetWithText(NavigationDestination, 'Credentials'),
       );

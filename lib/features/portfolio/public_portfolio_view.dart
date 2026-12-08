@@ -86,8 +86,10 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
                         onEdit: () {},
                         onDownload: widget.onDownload,
                         onOpen: widget.onOpen,
-                        onWork: () =>
-                            setState(() => _page = PortfolioPage.projects),
+                        onWork: () => setState(
+                          () => _page =
+                              content.firstProjectPage ?? PortfolioPage.about,
+                        ),
                       ),
                     ),
                 ],
@@ -97,17 +99,10 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
         ),
         bottomNavigationBar: pages.length <= 1
             ? null
-            : NavigationBar(
-                selectedIndex: pages.indexOf(_page),
-                onDestinationSelected: (index) =>
-                    setState(() => _page = pages[index]),
-                destinations: [
-                  for (final page in pages)
-                    NavigationDestination(
-                      icon: Icon(page.icon),
-                      label: page.label(context),
-                    ),
-                ],
+            : PortfolioNavigationBar(
+                pages: pages,
+                selected: _page,
+                onSelected: (page) => setState(() => _page = page),
               ),
       ),
     );

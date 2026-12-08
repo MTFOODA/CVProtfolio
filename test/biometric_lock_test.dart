@@ -125,6 +125,111 @@ void main() {
   });
 
   test(
+    'system activity preserves an unlocked session until the result and resume',
+    () async {
+      preferences.ownerId = owner.id;
+      await start();
+      await container
+          .read(sessionProvider2.notifier)
+          .signInWithEmail(email: owner.email, password: 'test');
+      final lock = container.read(biometricLockProvider.notifier);
+      final result = Completer<int>();
+      var completed = false;
+      final operation = lock.runExternalActivity(() => result.future).then((
+        value,
+      ) {
+        completed = true;
+        return value;
+      });
+      lock.onBackground();
+      await container.pump();
+      expect(container.read(sessionProvider2).value?.id, owner.id);
+      expect(container.read(biometricLockProvider).foreground, isFalse);
+      result.complete(42);
+      await container.pump();
+      expect(completed, isFalse);
+      lock.onResume();
+      expect(await operation, 42);
+      expect(container.read(biometricLockProvider).locked, isFalse);
+      lock.onBackground();
+      await container.pump();
+      expect(container.read(sessionProvider2).value, isNull);
+    },
+  );
+
+  test('system activity cleanup handles cancellation and exceptions', () async {
+    preferences.ownerId = owner.id;
+    await start();
+    await container
+        .read(sessionProvider2.notifier)
+        .signInWithEmail(email: owner.email, password: 'test');
+    final lock = container.read(biometricLockProvider.notifier);
+    expect(await lock.runExternalActivity<int?>(() async => null), isNull);
+    await expectLater(
+      lock.runExternalActivity<void>(
+        () async => throw StateError('picker failed'),
+      ),
+      throwsStateError,
+    );
+    lock.onBackground();
+    await container.pump();
+    expect(container.read(sessionProvider2).value, isNull);
+  });
+
+  test(
+    'system activity also handles resume before the picker result',
+    () async {
+      preferences.ownerId = owner.id;
+      await start();
+      await container
+          .read(sessionProvider2.notifier)
+          .signInWithEmail(email: owner.email, password: 'test');
+      final lock = container.read(biometricLockProvider.notifier);
+      final result = Completer<int>();
+      final operation = lock.runExternalActivity(() => result.future);
+      lock.onBackground();
+      lock.onResume();
+      result.complete(42);
+      expect(await operation, 42);
+      expect(container.read(biometricLockProvider).locked, isFalse);
+      lock.onBackground();
+      await container.pump();
+      expect(container.read(sessionProvider2).value, isNull);
+    },
+  );
+
+  test(
+    'system activities cannot bypass an explicit lock or detached activity',
+    () async {
+      preferences.ownerId = owner.id;
+      await start();
+      final lock = container.read(biometricLockProvider.notifier);
+      await lock.runExternalActivity(() async {
+        lock.onBackground();
+        lock.onResume();
+      });
+      expect(container.read(biometricLockProvider).locked, isTrue);
+      await container
+          .read(sessionProvider2.notifier)
+          .signInWithEmail(email: owner.email, password: 'test');
+      await lock.runExternalActivity(() async {
+        lock.lock();
+        lock.onBackground();
+        lock.onResume();
+      });
+      expect(container.read(biometricLockProvider).locked, isTrue);
+      await container
+          .read(sessionProvider2.notifier)
+          .signInWithEmail(email: owner.email, password: 'test');
+      await lock.runExternalActivity(() async {
+        lock.onBackground(forceLock: true);
+        lock.onResume();
+      });
+      expect(container.read(biometricLockProvider).locked, isTrue);
+    },
+  );
+
+  test(
     'startup locks an opted-in account and refresh events cannot unlock it',
     () async {
       preferences.ownerId = owner.id;

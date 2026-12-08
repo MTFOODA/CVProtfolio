@@ -45,6 +45,9 @@ dependencies:
   pdf: ^3.13.1
   printing: ^5.15.1
   archive: ^4.3.0
+  # Parses DOCX `word/document.xml` for CV import. Already resolved through
+  # `pdf`; declared directly because the import pipeline imports it.
+  xml: ^7.0.1
   # Reuses the version already resolved by pdf for DOCX image conversion.
   image: ^4.12.0
   # Used by `pdf` itself for the Unicode Bidi Algorithm (UAX #9) and Arabic

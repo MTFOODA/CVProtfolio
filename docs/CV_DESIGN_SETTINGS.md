@@ -1,5 +1,32 @@
 ﻿# CV Design Settings
 
+## Layout, section order and skills
+
+Document title, Layout, Change section layout and Skills display are always-open
+cards, alongside Font and Spacing. Change section layout lists only populated,
+visible content sections (including named custom pages), with up/down actions.
+Section addition, deletion, renaming, visibility toggles and column selectors
+are no longer part of that CV ordering card. Header settings remain above it.
+
+Skills display supports the existing chips, named groups, a comma-separated list,
+or two/three vertical columns, filled top to bottom. In grouped mode, choose Personal Skills, Tools,
+Technical Skills or type any custom name for each skill. Assignments are saved in
+the CV's `PresentationConfig.skillGroups` by skill ID; they do not change another
+CV or the shared profile. `skillsStyle` defaults to chips for old documents.
+`skills_layout.dart` supplies the same groups/columns to Flutter, PDF and Word.
+Named groups display as a bold group name and colon followed by comma-separated
+skills in one flowing paragraph. Columns wrap long skill names without truncation.
+Legacy rows settings migrate to columns; a previous one-row setting becomes two
+columns. New documents store `skillsColumns` (2 or 3).
+
+Right-aligned metadata measures the effective inherited text style, including
+letter spacing, before reserving its width. Narrow columns keep the whole date
+below the heading rather than clipping its final digits.
+
+`test/cv_editor_layout_test.dart` covers inherited letter spacing, narrow widths,
+populated-section ordering, custom skill group editing, save/reopen, independent
+profile data, balanced columns and real PDF/DOCX output for every skills style.
+
 Open a saved CV in the document editor and use **CV Design Settings** in the
 app bar. The existing editor owns one `ValueNotifier<DocumentDesign>` draft.
 The settings controls and `DocumentView` listen to that draft, and the existing

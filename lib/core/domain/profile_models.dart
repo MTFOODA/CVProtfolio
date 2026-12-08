@@ -991,12 +991,16 @@ class CustomEntry {
     this.url,
     this.imageUrl,
     this.visible = true,
+    this.project,
   });
   final String id;
   final String title;
   final String? content, issuer, credentialId, url, imageUrl;
   final DateRange dateRange;
   final bool visible;
+
+  /// Optional full project content for project-like user-defined pages.
+  final ProjectEntry? project;
   String get metadata => formatMetadata();
   String formatMetadata({String languageCode = 'en'}) => [
     issuer ?? '',
@@ -1013,6 +1017,7 @@ class CustomEntry {
     String? url,
     String? imageUrl,
     bool? visible,
+    ProjectEntry? project,
   }) => CustomEntry(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1023,6 +1028,7 @@ class CustomEntry {
     url: url ?? this.url,
     imageUrl: imageUrl ?? this.imageUrl,
     visible: visible ?? this.visible,
+    project: project ?? this.project,
   );
   factory CustomEntry.fromJson(Map<String, dynamic> json) => CustomEntry(
     id: '${json['id'] ?? ''}',
@@ -1034,6 +1040,9 @@ class CustomEntry {
     url: json['url'] as String?,
     imageUrl: json['imageUrl'] as String?,
     visible: json['visible'] as bool? ?? true,
+    project: json['project'] is Map
+        ? ProjectEntry.fromJson(Map<String, dynamic>.from(json['project']))
+        : null,
   );
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -1045,6 +1054,7 @@ class CustomEntry {
     'url': url,
     'imageUrl': imageUrl,
     'visible': visible,
+    if (project != null) 'project': project!.toJson(),
   };
 }
 

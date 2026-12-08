@@ -12,6 +12,7 @@ import 'package:cv_portfolio_maker/data/auth/auth_service.dart';
 import 'package:cv_portfolio_maker/data/local/local_repositories.dart';
 import 'package:cv_portfolio_maker/data/local/local_store.dart';
 import 'package:cv_portfolio_maker/data/repositories.dart';
+import 'package:cv_portfolio_maker/core/import/import_models.dart';
 import 'package:cv_portfolio_maker/data/supabase/supabase_backend.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
@@ -204,6 +205,14 @@ final documentsProvider = FutureProvider.family<List<CvDocument>, String>((
   userId,
 ) async {
   return ref.watch(backendProvider).listDocuments(userId);
+});
+
+/// Only the unfinished imported CV, separate from manual or saved-CV drafts.
+final importDraftProvider = FutureProvider.family<CvBuilderDraft?, String>((
+  ref,
+  userId,
+) {
+  return ref.watch(backendProvider).loadCvDraft(userId, importDraftKey);
 });
 
 /// Shares for documents owned by [userId].

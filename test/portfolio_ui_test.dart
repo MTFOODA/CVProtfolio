@@ -899,7 +899,8 @@ void main() {
       expect(find.byType(CvDesignSettingsScreen), findsOneWidget);
       expect(find.text('CV Design Settings'), findsOneWidget);
       expect(find.byTooltip('Export PDF / Word'), findsOneWidget);
-      expect(find.text('Document layout & sections'), findsOneWidget);
+      expect(find.text('Document layout & sections'), findsNothing);
+      expect(find.widgetWithText(TextField, 'Document title'), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await settle(tester);
       expect(find.byType(CvDesignSettingsScreen), findsNothing);

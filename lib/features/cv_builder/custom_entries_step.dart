@@ -9,6 +9,8 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/utils/contact_links.dart';
 import '../../core/utils/project_media.dart';
 import '../../core/utils/utils.dart';
+import '../../core/utils/entry_order.dart';
+import 'project_entry_dialog.dart';
 import '../../core/widgets/date_range_fields.dart';
 import '../../core/widgets/form_validation.dart';
 import '../../data/repositories.dart';
@@ -21,10 +23,14 @@ class CustomEntriesStep extends StatefulWidget {
     required this.profile,
     required this.mediaRepository,
     required this.onSave,
+    this.sectionId,
+    this.onAddSection,
   });
   final UserProfile profile;
   final MediaRepository mediaRepository;
   final Future<void> Function(UserProfile) onSave;
+  final String? sectionId;
+  final VoidCallback? onAddSection;
   @override
   State<CustomEntriesStep> createState() => _CustomEntriesStepState();
 }
@@ -42,6 +48,33 @@ class _CustomEntriesStepState extends State<CustomEntriesStep> {
   }
 
   Future<void> _edit({CustomSection? section, CustomEntry? entry}) async {
+    if (widget.sectionId != null &&
+        section != null &&
+        (section.category == CustomSectionCategory.projects ||
+            section.category == CustomSectionCategory.custom)) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => ProjectEntryDialog(
+          initial: entry == null ? null : projectOfCustomEntry(entry),
+          ownerId: widget.profile.id,
+          mediaRepository: widget.mediaRepository,
+          onSave: (project) => _write([
+            for (final existing in widget.profile.customSections)
+              if (existing.id != section.id)
+                existing
+              else
+                existing.copyWith(
+                  entries: [
+                    for (final prior in existing.entries)
+                      if (prior.id != project.id) prior,
+                    customEntryOfProject(project),
+                  ],
+                ),
+          ]),
+        ),
+      );
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (_) => _CustomEntryDialog(
@@ -121,7 +154,9 @@ class _CustomEntriesStepState extends State<CustomEntriesStep> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final section in widget.profile.customSections)
+      for (final section in widget.profile.customSections.where(
+        (section) => widget.sectionId == null || section.id == widget.sectionId,
+      ))
         Card(
           margin: const EdgeInsets.only(bottom: AppSpacing.lg),
           child: Padding(
@@ -129,12 +164,17 @@ class _CustomEntriesStepState extends State<CustomEntriesStep> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  section.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                for (final entry in section.entries)
+                if (widget.sectionId == null) ...[
+                  Text(
+                    section.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                for (final entry in newestEntriesFirst(
+                  section.entries,
+                  (e) => e.dateRange,
+                ))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: ListTile(
@@ -169,7 +209,7 @@ class _CustomEntriesStepState extends State<CustomEntriesStep> {
         alignment: AlignmentDirectional.centerStart,
         child: FilledButton.icon(
           key: const ValueKey('add-custom-entry'),
-          onPressed: _busy ? null : () => _edit(),
+          onPressed: _busy ? null : widget.onAddSection ?? () => _edit(),
           icon: const Icon(AppIcons.add),
           label: Text(context.tr('addEntry')),
         ),

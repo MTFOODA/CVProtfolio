@@ -31,7 +31,10 @@ class _Backend extends LocalBackend {
 }
 
 Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 35; i++) {
+  // Persistence runs on real async I/O inside runAsync. A fixed 350 ms budget
+  // flaked under full-suite load, so keep pumping until a wall-clock minimum.
+  final clock = Stopwatch()..start();
+  for (var i = 0; i < 35 || clock.elapsedMilliseconds < 2500; i++) {
     await tester.pump(const Duration(milliseconds: 40));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),

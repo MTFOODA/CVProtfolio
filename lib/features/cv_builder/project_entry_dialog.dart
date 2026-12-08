@@ -44,6 +44,7 @@ class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
   );
   late final _demo = TextEditingController(text: widget.initial?.demoUrl);
   late final _source = TextEditingController(text: widget.initial?.sourceUrl);
+  late final _website = TextEditingController(text: widget.initial?.websiteUrl);
   late List<String> _media = [...?widget.initial?.media];
   PlatformFile? _file;
   String? _error;
@@ -57,6 +58,7 @@ class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
       _technologies,
       _demo,
       _source,
+      _website,
     ]) {
       controller.dispose();
     }
@@ -125,6 +127,9 @@ class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
           sourceUrl: _source.text.trim().isEmpty
               ? ''
               : contactWebUrl(_source.text)!,
+          websiteUrl: _website.text.trim().isEmpty
+              ? ''
+              : contactWebUrl(_website.text)!,
           media: _media,
         ),
       );
@@ -219,6 +224,16 @@ class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
                     decoration: InputDecoration(
                       labelText: context.ui('GitHub / repository URL'),
                       hintText: 'https://github.com/username/project',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _website,
+                    keyboardType: TextInputType.url,
+                    textDirection: TextDirection.ltr,
+                    validator: _url,
+                    decoration: InputDecoration(
+                      labelText: context.tr('projectWebsiteUrl'),
                     ),
                   ),
                   const SizedBox(height: 20),

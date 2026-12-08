@@ -164,6 +164,34 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('dashboard stays usable after an auth refresh stream error', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const CVPortfolioStudio(),
+      ),
+    );
+    await settle(tester);
+    auth.events.addError(const AuthException('Offline token refresh'));
+    await settle(tester);
+    expect(container.read(sessionProvider2).value?.id, 'owner');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await settle(tester);
+    final name = find.widgetWithText(TextFormField, 'Full name');
+    await tester.enterText(name, 'Still responsive');
+    expect(find.text('Still responsive'), findsOneWidget);
+    await tester.tap(find.byType(NavigationDestination).first);
+    await settle(tester);
+    expect(find.text('Import existing CV'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+  });
+
   testWidgets(
     'login resumes the requested document and route changes reload its content',
     (tester) async {
@@ -317,7 +345,7 @@ void main() {
   );
 
   testWidgets(
-    'CV layout expansion and scroll offsets survive preview round trips independently',
+    'CV layout controls stay open and retain scroll position across preview round trips',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -334,13 +362,8 @@ void main() {
       );
       await settle(tester);
       expect(find.byType(CvDesignSettingsScreen), findsOneWidget);
-      final layout = find.widgetWithText(
-        ExpansionTile,
-        'Document layout & sections',
-      );
+      final layout = find.widgetWithText(TextField, 'Document title');
       await tester.ensureVisible(layout);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Document layout & sections'));
       await tester.pumpAndSettle();
       final controls = find
           .ancestor(of: layout, matching: find.byType(SingleChildScrollView))
@@ -360,10 +383,8 @@ void main() {
           tester.state<ScrollableState>(scroll).position.pixels,
           closeTo(before, 1),
         );
-        final tileContext = tester.element(
-          find.text('Document layout & sections'),
-        );
-        expect(ExpansibleController.of(tileContext).isExpanded, isTrue);
+        expect(find.text('Document layout & sections'), findsNothing);
+        expect(layout, findsOneWidget);
       }
       await tester.pumpWidget(const SizedBox());
       await settle(tester);
@@ -450,8 +471,16 @@ void main() {
       'Ada Lovelace',
     );
     router.go('/p/public-second');
-    await settle(tester);
-    await settle(tester);
+    for (var attempt = 0; attempt < 20; attempt++) {
+      await settle(tester);
+      final views = tester.widgetList<PublicPortfolioView>(
+        find.byType(PublicPortfolioView),
+      );
+      if (views.isNotEmpty &&
+          views.single.profile.details.fullName == 'Grace Hopper') {
+        break;
+      }
+    }
     expect(
       tester
           .widget<PublicPortfolioView>(find.byType(PublicPortfolioView))

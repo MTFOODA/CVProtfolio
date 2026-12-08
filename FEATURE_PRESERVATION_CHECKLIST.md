@@ -180,3 +180,21 @@ Additional entries now have a category picker and editable names. Existing JSON
 remains readable, and explicitly typed entries persist with drafts, profile merges
 and CV snapshots. Contact content moves into the hero, with portfolio/website
 links represented as icons. See [docs/PORTFOLIO_PAGES.md](docs/PORTFOLIO_PAGES.md).
+
+## CV import follow-up
+
+"Import existing CV" reads PDF, DOCX and TXT into an independent builder draft.
+The dashboard offers Continue editing while that import is unfinished. Named
+project sections have separate builder and portfolio pages; project links stay
+with their owning entries. The native file picker preserves the active unlock
+state while normal app exits still lock. See [docs/CV_IMPORT.md](docs/CV_IMPORT.md).
+
+The CV settings expose populated-section ordering and skill chips, comma lists,
+named groups and two/three vertical columns in preview, PDF and Word. See
+[docs/CV_DESIGN_SETTINGS.md](docs/CV_DESIGN_SETTINGS.md).
+
+Cleanup removes the retired import-review interface, its editing helpers and
+unused translations, the obsolete JPEG branding generator, and local logo
+concept previews. Private source PDFs, scratch output and machine-specific
+editor settings are excluded from version control. Existing public client
+configuration, auth, sharing and backend storage contracts are preserved.

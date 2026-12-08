@@ -5,6 +5,9 @@ import '../branding/app_branding.dart';
 
 /// English UI strings keyed by stable identifiers.
 const Map<String, String> enStrings = {
+  'renameSection': 'Rename page',
+  'deleteSection': 'Delete page',
+  'deleteSectionConfirm': 'Delete this page and all its entries?',
   'authOnlineUnavailable': 'Online sign-in is unavailable in this version. You can explore without an account.',
   'biometricLogin': 'Sign in with biometrics',
   'windowsHelloLogin': 'Sign in with Windows Hello',
@@ -42,6 +45,48 @@ const Map<String, String> enStrings = {
   'welcomeBack': 'Welcome back',
   'profileCompletion': 'Profile completion',
   'createCv': 'Create new CV',
+  'importCv': 'Import existing CV',
+  'resumeImportedCv': 'Continue editing',
+  'projectWebsiteUrl': 'Project website URL (optional)',
+  'skillsDisplay': 'Skills display',
+  'skillsChips': 'Current style',
+  'skillsGrouped': 'Named groups',
+  'skillsComma': 'Comma-separated',
+  'skillsColumns': 'Vertical columns',
+  'skillsColumnCount': 'Number of columns',
+  'skillsTwoColumns': 'Two columns',
+  'skillsThreeColumns': 'Three columns',
+  'skillGroupHint': 'Choose a group for each skill or type a new group name.',
+  'skillChooseGroup': 'Choose a group',
+  'importNotesSection': 'Imported notes',
+  'importErrorGeneric':
+      'The CV could not be imported. Your existing data was not changed.',
+  'importErrorUnsupported':
+      'This file type is not supported. Use PDF, DOCX or TXT.',
+  'importErrorOcr': 'Scanned CVs and images need text recognition, which is not available on this device yet. Use a text-based PDF, DOCX or TXT file, or enter the details manually.',
+  'importErrorTooLarge':
+      'This file is larger than 10 MB. Please choose a smaller file.',
+  'importErrorEmpty': 'This file is empty or contains no readable text.',
+  'importErrorCorrupted':
+      'This file could not be read. It may be damaged or renamed.',
+  'importErrorEncrypted':
+      'This PDF is password-protected. Remove the password and try again.',
+  'importErrorNoText': 'No readable text was found. The PDF may be a scan or image; try a text-based file instead.',
+  'importErrorTooComplex': 'This document is too complex to process safely on this device. Try exporting a simpler PDF or a DOCX file.',
+  'importStageReading': 'Reading your CV…',
+  'importStageExtracting': 'Extracting document content…',
+  'importStageIdentifying': 'Identifying CV sections…',
+  'importStageOrganizing': 'Organizing your information…',
+  'importStagePreparing': 'Preparing your import review…',
+  'importCancel': 'Cancel',
+  'importReplaceDraftTitle': 'Replace the pending import?',
+  'importReplaceDraftBody': 'An earlier import is still waiting in the editor. Replacing it discards that unsaved import.',
+  'importReplaceConfirm': 'Replace',
+  'importWarningUndecodable': 'Some text uses fonts that could not be decoded and was skipped. Compare with the original text before continuing.',
+  'importWarningColumns': 'A two-column layout was detected. Text was read column by column; check the order of entries.',
+  'importWarningArabic': 'Arabic text was restored from PDF glyph order. Check names and titles before continuing.',
+  'importWarningTruncated':
+      'The document was longer than the processing limit and was cut short.',
   'createPortfolio': 'Create new portfolio',
   'templates': 'Templates & designs',
   'recentCvs': 'Recent CVs',
@@ -414,9 +459,6 @@ const Map<String, String> enStrings = {
   'shareLink': 'Share link',
   'portfolioUrl': 'Portfolio URL',
   'unpublished': 'Unpublished',
-  'atagline': 'Turn your CV into a beautiful portfolio',
-
-  // ----------------------------------------------------------- ats
   'atsPreview': 'ATS-friendly preview',
   'atsTitle': 'Curriculum Vitae',
   'atsGenerated': 'Generated from your saved data',
@@ -459,7 +501,7 @@ const Map<String, String> enStrings = {
   'credentialDeleteConfirm':
       'Remove this credential? Other profile information will stay unchanged.',
   'loadingContent': 'Loading content',
-  'careerChapter': 'Your next chapter is taking shape.',
+  'careerChapter': 'Design your CV, share your portfolio',
   'authHeroTitle': 'Your work,\nin motion.',
   'authHeroSubtitle': 'Build a precise CV. Curate your portfolio. Share your professional story from one workspace.',
   'credentialInvalidUrl': 'Enter a valid http or https URL.',

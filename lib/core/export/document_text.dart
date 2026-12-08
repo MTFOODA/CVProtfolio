@@ -11,6 +11,7 @@ import 'package:cv_portfolio_maker/core/domain/enums.dart';
 
 import '../domain/document_models.dart';
 import '../design/entry_heading.dart';
+import '../design/skills_layout.dart';
 import '../utils/project_links.dart';
 
 import 'package:cv_portfolio_maker/core/render/resolved_document.dart';
@@ -28,6 +29,7 @@ class DocumentLine {
     this.contactLabel,
     this.boldPrefix,
     this.inlineLinks = const [],
+    this.skillColumns = const [],
   });
 
   final String text;
@@ -47,6 +49,7 @@ class DocumentLine {
   final String? contactLabel;
   final String? boldPrefix;
   final List<ProjectHeadingLink> inlineLinks;
+  final List<List<String>> skillColumns;
 
   @override
   String toString() => text;
@@ -208,10 +211,26 @@ void _appendSection(
       }
 
     case SectionKind.skills:
-      final names = section.skills
-          .map((s) => (s.name ?? '').trim())
-          .where((n) => n.isNotEmpty);
-      if (names.isNotEmpty) lines.add(DocumentLine(names.join(', '), level: 3));
+      for (final group in skillsLayout(section.skills, presentation)) {
+        final columns = [
+          for (final column in group.columns)
+            [for (final skill in column) skill.name!.trim()],
+        ];
+        final names = columns.expand((c) => c).join(', ');
+        lines.add(
+          DocumentLine(
+            group.title == null ? names : '${group.title}: $names',
+            level: 3,
+            boldPrefix: group.title == null ? null : '${group.title}: ',
+            role: presentation.skillsStyle == 'columns'
+                ? 'skillColumns'
+                : 'skillRow',
+            skillColumns: presentation.skillsStyle == 'columns'
+                ? columns
+                : const [],
+          ),
+        );
+      }
 
     case SectionKind.languages:
       for (final l in section.languages) {

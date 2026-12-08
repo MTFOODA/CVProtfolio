@@ -333,7 +333,11 @@ class _PortfolioBuilderScreenState
       );
       final content = PortfolioContent(resolved, profile);
       pages = content.pages;
-      if (!pages.contains(_page)) _page = PortfolioPage.about;
+      if (!pages.contains(_page)) {
+        _page = _page == PortfolioPage.projects
+            ? content.firstProjectPage ?? PortfolioPage.about
+            : PortfolioPage.about;
+      }
       final tabs = <Widget>[
         for (final page in pages)
           KeyedSubtree(
@@ -342,7 +346,8 @@ class _PortfolioBuilderScreenState
               page: page,
               content: content,
               active: _page == page,
-              onWork: () => _selectPage(PortfolioPage.projects),
+              onWork: () =>
+                  _selectPage(content.firstProjectPage ?? PortfolioPage.about),
               onOpen: _open,
               onEdit: _edit,
               onDownload: () => _download(profile),
@@ -470,20 +475,12 @@ class _PortfolioBuilderScreenState
         ),
         bottomNavigationBar: widget.settingsOnly || pages.length <= 1
             ? null
-            : NavigationBar(
-                height: 80,
+            : PortfolioNavigationBar(
+                pages: pages,
+                selected: _page,
+                onSelected: _selectPage,
                 backgroundColor: base.colorScheme.surface,
-                surfaceTintColor: Colors.transparent,
                 indicatorColor: accent.withValues(alpha: .08),
-                selectedIndex: pages.indexOf(_page),
-                onDestinationSelected: (index) => _selectPage(pages[index]),
-                destinations: [
-                  for (final page in pages)
-                    NavigationDestination(
-                      icon: Icon(page.icon),
-                      label: page.label(context),
-                    ),
-                ],
               ),
       ),
     );

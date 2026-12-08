@@ -22,6 +22,15 @@ migrate_working_dir/
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
 #.vscode/
+# Machine-specific editor paths.
+/.vscode/settings.json
+
+# Private local regression input; the fixture test skips when it is absent.
+/Mohamed Tarek Fooda Full.pdf
+
+# Generated design previews and scratch files.
+/output/
+/tmp/
 
 # Flutter/Dart/Pub related
 **/doc/api/

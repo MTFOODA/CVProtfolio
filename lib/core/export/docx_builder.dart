@@ -98,7 +98,11 @@ class DocxDocumentBuilder {
         body.write(_contacts(contacts, design, rtl: rtl, links: links));
         contactsWritten = true;
       }
-      if (design.presentation.identityArrangement == 'inline' &&
+      if (line.role == 'skillColumns' && line.skillColumns.isNotEmpty) {
+        body.write(
+          _skillColumns(line.skillColumns, design, rtl: rtl, links: links),
+        );
+      } else if (design.presentation.identityArrangement == 'inline' &&
           line.level == 0 &&
           i + 1 < lines.length &&
           lines[i + 1].role == 'professionalTitle') {
@@ -476,6 +480,30 @@ String _entryRow(
   rtl,
   firstFraction: .6,
 );
+String _skillColumns(
+  List<List<String>> columns,
+  DocumentDesign design, {
+  required bool rtl,
+  required Map<String, String> links,
+}) {
+  final (shortSide, longSide) = switch (design.page.pageSize) {
+    'letter' => (612.0, 792.0),
+    'legal' => (612.0, 1008.0),
+    _ => (595.28, 841.89),
+  };
+  final width =
+      (((design.page.portrait ? shortSide : longSide) -
+                  design.spacing.resolvedHorizontalMargin * 2) *
+              20)
+          .round();
+  final cellWidth = width ~/ columns.length;
+  return '<w:tbl><w:tblPr><w:tblW w:w="$width" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
+      '${rtl ? '<w:bidiVisual/>' : ''}<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr>'
+      '<w:tblGrid>${columns.map((_) => '<w:gridCol w:w="$cellWidth"/>').join()}</w:tblGrid><w:tr>'
+      '${columns.map((column) => '<w:tc><w:tcPr><w:tcW w:w="$cellWidth" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${column.map((name) => _paragraph(DocumentLine(name, level: 3), design: design, rtl: rtl, links: links)).join()}</w:tc>').join()}'
+      '</w:tr></w:tbl>';
+}
+
 String _table(
   List<List<String>> rows,
   DocumentDesign d,

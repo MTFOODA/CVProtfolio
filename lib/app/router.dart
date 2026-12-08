@@ -155,6 +155,15 @@ GoRouter buildRouter({
             ),
           ),
           GoRoute(
+            path: 'wizard/import',
+            builder: (context, state) => accountScreen(
+              (owner) => CvBuilderWizardScreen(
+                key: ValueKey('wizard:$owner:import'),
+                importDraft: true,
+              ),
+            ),
+          ),
+          GoRoute(
             path: 'wizard/:documentId',
             builder: (context, state) => accountScreen(
               (owner) => CvBuilderWizardScreen(

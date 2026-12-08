@@ -45,24 +45,34 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     bool bootstrapped = false;
     bool hasPendingEvent = false;
     AuthUser? pendingUser;
-    final subscription = auth.authStateChanges.listen((user) {
-      if (!ref.mounted) return;
-      if (!bootstrapped) {
-        hasPendingEvent = true;
-        pendingUser = user;
-        return;
-      }
-      ref
-          .read(passwordRecoveryProvider.notifier)
-          .setActive(auth.isRecoveringPassword);
-      if (lastUserId != user?.id) {
-        ref.invalidate(profileProvider);
-        ref.invalidate(documentsProvider);
-        ref.invalidate(sharesProvider);
-      }
-      lastUserId = user?.id;
-      state = AsyncData(ref.read(biometricLockProvider).locked ? null : user);
-    });
+    final subscription = auth.authStateChanges.listen(
+      (user) {
+        if (!ref.mounted) return;
+        if (!bootstrapped) {
+          hasPendingEvent = true;
+          pendingUser = user;
+          return;
+        }
+        ref
+            .read(passwordRecoveryProvider.notifier)
+            .setActive(auth.isRecoveringPassword);
+        if (lastUserId != user?.id) {
+          ref.invalidate(profileProvider);
+          ref.invalidate(documentsProvider);
+          ref.invalidate(sharesProvider);
+          ref.invalidate(importDraftProvider);
+        }
+        lastUserId = user?.id;
+        state = AsyncData(ref.read(biometricLockProvider).locked ? null : user);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        // Background token refresh failures (for example while offline) are
+        // stream errors, not sign-out events. Keep the current session and keep
+        // listening for recovery/sign-out. Otherwise these escape to the zone
+        // and can pause the merged Android UI/platform thread in the debugger.
+        // Interactive sign-in failures are handled by the sign-in methods below.
+      },
+    );
     ref.onDispose(subscription.cancel);
     await lock.load();
     final restored = await auth.restoreSession();
@@ -243,6 +253,7 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     ref.invalidate(sharesProvider);
     ref.invalidate(dashboardTabProvider);
     ref.invalidate(downloadCountProvider);
+    ref.invalidate(importDraftProvider);
   }
 }
 

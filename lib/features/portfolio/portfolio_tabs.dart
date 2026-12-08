@@ -421,8 +421,8 @@ class PortfolioPageView extends StatelessWidget {
   final ValueChanged<Uri> onOpen;
   final bool editable, showDownload, active;
   @override
-  Widget build(BuildContext context) => switch (page) {
-    PortfolioPage.about => PortfolioAboutTab(
+  Widget build(BuildContext context) => switch (page.kind) {
+    PortfolioPageKind.about => PortfolioAboutTab(
       profile: content.profile,
       document: content.resolved.document,
       resolved: content.resolved,
@@ -432,9 +432,11 @@ class PortfolioPageView extends StatelessWidget {
       onDownload: onDownload,
       editable: editable,
       showDownload: showDownload,
-      showWork: content.pages.contains(PortfolioPage.projects),
+      showWork: content.firstProjectPage != null,
     ),
-    PortfolioPage.projects => PortfolioProjectsTab(
+    PortfolioPageKind.projects => PortfolioProjectsTab(
+      scrollId: 'portfolio-${page.name}',
+      title: page.title,
       projects: content.sections(page).expand((s) => s.projects).toList(),
       ownerId: content.profile.id,
       hidden: false,
@@ -446,7 +448,7 @@ class PortfolioPageView extends StatelessWidget {
           .where((s) => s.customEntries.isNotEmpty)
           .toList(),
     ),
-    PortfolioPage.skills => PortfolioSkillsTab(
+    PortfolioPageKind.skills => PortfolioSkillsTab(
       skills: content.sections(page).expand((s) => s.skills).toList(),
       hidden: false,
       onEdit: editable ? onEdit : null,
@@ -491,8 +493,12 @@ class PortfolioProjectsTab extends StatelessWidget {
     required this.onOpen,
     this.active = true,
     this.customSections = const [],
+    this.scrollId = 'portfolio-projects',
+    this.title,
   });
   final bool active;
+  final String scrollId;
+  final String? title;
   final List<ResolvedSection> customSections;
   final List<ProjectEntry> projects;
   final String ownerId;
@@ -501,10 +507,10 @@ class PortfolioProjectsTab extends StatelessWidget {
   final ValueChanged<Uri> onOpen;
   @override
   Widget build(BuildContext context) => PortfolioScroll(
-    id: 'portfolio-projects',
+    id: scrollId,
     children: [
-      const PortfolioHeading(
-        'Featured Projects',
+      PortfolioHeading(
+        title ?? 'Featured Projects',
         'A selection of my recent work and personal projects',
       ),
       if (hidden)
@@ -569,8 +575,8 @@ class PortfolioProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    final demo =
-        portfolioWebUri(project.demoUrl) ?? portfolioWebUri(project.websiteUrl);
+    final demo = portfolioWebUri(project.demoUrl);
+    final website = portfolioWebUri(project.websiteUrl);
     final code = portfolioWebUri(project.sourceUrl);
     final github = code?.host == 'github.com' || code?.host == 'www.github.com';
     return PortfolioCard(
@@ -648,7 +654,7 @@ class PortfolioProjectCard extends StatelessWidget {
                     ],
                   ),
                 ],
-                if (demo != null || code != null) ...[
+                if (demo != null || code != null || website != null) ...[
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 12,
@@ -676,6 +682,14 @@ class PortfolioProjectCard extends StatelessWidget {
                             size: 20,
                           ),
                           label: UiText(github ? 'GitHub' : 'Code'),
+                        ),
+                      if (website != null && website != demo && website != code)
+                        TextButton.icon(
+                          onPressed: () => onOpen(website),
+                          onLongPress: () =>
+                              copyPortfolioValue(context, website.toString()),
+                          icon: const Icon(AppIcons.link, size: 16),
+                          label: const UiText('Website'),
                         ),
                     ],
                   ),

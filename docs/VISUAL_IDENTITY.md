@@ -77,8 +77,8 @@ python tools/create_identity.py
 dart run flutter_launcher_icons
 ```
 
-The old JPEG extraction script `tools/generate_brand_assets.py` is retained for
-historical reference. Running it replaces the current masters.
+The retired JPEG source and extraction script have been removed. Regenerate
+the current identity using `tools/create_identity.py`.
 
 For feature preservation and executed QA evidence, see
 [`FEATURE_PRESERVATION_CHECKLIST.md`](../FEATURE_PRESERVATION_CHECKLIST.md) and

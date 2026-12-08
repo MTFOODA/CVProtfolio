@@ -14,6 +14,7 @@ import 'package:cv_portfolio_maker/core/domain/profile_models.dart';
 
 import '../utils/contact_links.dart';
 import '../utils/profile_content.dart';
+import '../utils/entry_order.dart';
 
 /// A resolved contact line, already filtered for missing values.
 class ResolvedContact {
@@ -196,16 +197,14 @@ class ResolvedDocument {
     }
 
     final includedIds = document.includedProjectIds;
-    var projects = profile.projects.where((p) => p.visible).toList();
+    var projects = profile.projects
+        .where((p) => p.visible && hasProjectContent(p))
+        .toList();
     if (includedIds != null) {
       final allowed = includedIds.toSet();
       projects = projects.where((p) => allowed.contains(p.id)).toList();
     }
-    // Stable sort: featured projects lead, otherwise user order is kept.
-    projects.sort((a, b) {
-      if (a.featured == b.featured) return 0;
-      return a.featured ? -1 : 1;
-    });
+    projects = newestEntriesFirst(projects, (entry) => entry.dateRange);
 
     final sections = <ResolvedSection>[];
     String? summaryText;
@@ -246,8 +245,19 @@ class ResolvedDocument {
       }
 
       final hiddenIds = config.hiddenEntryIds.toSet();
+      final customPage = config.kind == SectionKind.custom
+          ? profile.customSections
+                .where((page) => page.id == config.customSectionId)
+                .firstOrNull
+          : null;
+      final projectPage =
+          customPage != null &&
+          (customPage.category == CustomSectionCategory.projects ||
+              customPage.entries.any((entry) => entry.project != null));
       final section = _resolveSection(
-        config: config,
+        config: projectPage
+            ? config.copyWith(kind: SectionKind.projects)
+            : config,
         title: config.resolvedTitle((kind) {
           if (kind == SectionKind.custom) {
             for (final section in profile.customSections) {
@@ -257,7 +267,16 @@ class ResolvedDocument {
           return defaultTitle(kind);
         }),
         profile: profile,
-        projects: projects,
+        projects: projectPage
+            ? newestEntriesFirst(
+                customPage.entries
+                    .where(
+                      (entry) => entry.visible && hasCustomEntryContent(entry),
+                    )
+                    .map(projectOfCustomEntry),
+                (entry) => entry.dateRange,
+              )
+            : projects,
         hiddenIds: hiddenIds,
       );
 
@@ -341,7 +360,7 @@ ResolvedSection _resolveSection({
         ? keep(profile.references.where((e) => e.visible).toList(), (e) => e.id)
         : const [],
     projects: config.kind == SectionKind.projects
-        ? keep(projects, (p) => p.id)
+        ? newestEntriesFirst(keep(projects, (p) => p.id), (p) => p.dateRange)
         : const [],
     customEntries: config.kind == SectionKind.custom
         ? _resolveCustomEntries(profile, config, hiddenIds)
@@ -362,9 +381,16 @@ List<CustomEntry> _resolveCustomEntries(
   for (final custom in profile.customSections) {
     if (custom.id != config.customSectionId) continue;
     final kept = custom.entries
-        .where((e) => e.visible && !hiddenIds.contains(e.id))
+        .where(
+          (e) =>
+              e.visible &&
+              hasCustomEntryContent(e) &&
+              !hiddenIds.contains(e.id),
+        )
         .toList();
-    return config.applyOrder(kept, (e) => e.id);
+    return custom.category == CustomSectionCategory.projects
+        ? newestEntriesFirst(kept, (e) => e.dateRange)
+        : config.applyOrder(kept, (e) => e.id);
   }
   return const [];
 }

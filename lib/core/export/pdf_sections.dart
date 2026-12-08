@@ -9,6 +9,7 @@ library;
 import 'package:pdf/widgets.dart' as pw;
 
 import '../design/entry_heading.dart';
+import '../design/skills_layout.dart';
 import '../utils/project_links.dart';
 
 import 'package:cv_portfolio_maker/core/domain/enums.dart';
@@ -361,7 +362,7 @@ class SectionRenderer {
               maxLines: 1,
             );
             date.layout(context, const pw.BoxConstraints());
-            final measured = date.box!.width + 1;
+            final measured = date.box!.width.ceilToDouble() + 2;
             final alignment = style.rtl
                 ? pw.Alignment.centerLeft
                 : pw.Alignment.centerRight;
@@ -477,32 +478,99 @@ class SectionRenderer {
 
   /// Skills as outlined chips, or a plain comma list for ATS output.
   pw.Widget _skills(List<SkillEntry> skills) {
-    final names = skills
-        .map((s) => (s.name ?? '').trim())
-        .where((n) => n.isNotEmpty)
-        .toList();
-    if (names.isEmpty) return pw.SizedBox.shrink();
-    if (style.ats) return _fullWidth(_text(names.join(', '), style.style()));
-    return pw.Wrap(
-      alignment: style.rtl ? pw.WrapAlignment.end : pw.WrapAlignment.start,
-      spacing: style.spacing.itemSpacing / 2,
-      runSpacing: style.spacing.itemSpacing / 2,
+    final groups = skillsLayout(skills, style.presentation);
+    if (groups.isEmpty) return pw.SizedBox.shrink();
+    if (style.presentation.skillsStyle == 'columns' && !style.ats) {
+      final columns = groups.single.columns;
+      return pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < columns.length; i++) ...[
+            if (i > 0) pw.SizedBox(width: style.spacing.itemSpacing),
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  for (final skill in columns[i])
+                    pw.Padding(
+                      padding: pw.EdgeInsets.only(
+                        bottom: style.spacing.itemSpacing / 2,
+                      ),
+                      child: _text(skill.name!.trim(), style.style()),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
-        for (final name in names)
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: style.dividerColor, width: 0.5),
-              borderRadius: pw.BorderRadius.circular(8),
-            ),
-            child: _text(
-              name,
-              style.style(size: style.typography.bodyFontSize - 1),
-            ),
+        for (final group in groups)
+          pw.Padding(
+            padding: pw.EdgeInsets.only(bottom: style.spacing.itemSpacing / 2),
+            child: group.title != null
+                ? pw.RichText(
+                    text: pw.TextSpan(
+                      children: [
+                        pw.TextSpan(
+                          text: style.text('${group.title}: '),
+                          style: style.style(bold: true),
+                        ),
+                        pw.TextSpan(
+                          text: style.text(
+                            group.columns
+                                .expand((c) => c)
+                                .map((s) => s.name!.trim())
+                                .join(', '),
+                          ),
+                          style: style.style(),
+                        ),
+                      ],
+                    ),
+                    textAlign: style.bodyAlign,
+                  )
+                : style.ats ||
+                      style.presentation.skillsStyle == 'comma' ||
+                      style.presentation.skillsStyle == 'columns'
+                ? _fullWidth(
+                    _text(
+                      group.columns
+                          .expand((c) => c)
+                          .map((s) => s.name!.trim())
+                          .join(', '),
+                      style.style(),
+                    ),
+                  )
+                : _skillChips(
+                    group.columns.single.map((s) => s.name!.trim()).toList(),
+                  ),
           ),
       ],
     );
   }
+
+  pw.Widget _skillChips(List<String> names) => pw.Wrap(
+    alignment: style.rtl ? pw.WrapAlignment.end : pw.WrapAlignment.start,
+    spacing: style.spacing.itemSpacing / 2,
+    runSpacing: style.spacing.itemSpacing / 2,
+    children: [
+      for (final name in names)
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: style.dividerColor, width: 0.5),
+            borderRadius: pw.BorderRadius.circular(8),
+          ),
+          child: _text(
+            name,
+            style.style(size: style.typography.bodyFontSize - 1),
+          ),
+        ),
+    ],
+  );
 
   /// Projects honouring the configured card style.
   pw.Widget _projects(List<ProjectEntry> projects) {
