@@ -500,7 +500,7 @@ String _skillColumns(
   return '<w:tbl><w:tblPr><w:tblW w:w="$width" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
       '${rtl ? '<w:bidiVisual/>' : ''}<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders></w:tblPr>'
       '<w:tblGrid>${columns.map((_) => '<w:gridCol w:w="$cellWidth"/>').join()}</w:tblGrid><w:tr>'
-      '${columns.map((column) => '<w:tc><w:tcPr><w:tcW w:w="$cellWidth" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${column.map((name) => _paragraph(DocumentLine(name, level: 3), design: design, rtl: rtl, links: links)).join()}</w:tc>').join()}'
+      '${columns.map((column) => '<w:tc><w:tcPr><w:tcW w:w="$cellWidth" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${column.map((name) => _paragraph(DocumentLine(name, level: 3, isBullet: true), design: design, rtl: rtl, links: links)).join()}</w:tc>').join()}'
       '</w:tr></w:tbl>';
 }
 

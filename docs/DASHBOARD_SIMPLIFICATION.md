@@ -38,7 +38,7 @@ target SDK 36, and ARMv7/ARM64/x86_64 support.
 - [Android release](https://github.com/MTFOODA/CVProtfolio/releases/tag/v1.0.3).
 - The stable latest APK URL returned HTTP 206 and the expected ZIP header;
   unauthenticated release metadata reports the matching digest.
-- [Web app](https://cvprotfolio.mohamed-fooda-mtf.workers.dev).
+- [Web app](https://cvprotfolio.mtfooda.workers.dev).
 - Cloudflare version: `b517b5fa-d554-46a4-8593-74274a7d5a17`.
 - Hosted JavaScript SHA-256:
   `6698a7a8b228f62d90d51e3dcfe4209bbd72e963a20bbc027300ed253cdfe79b`.

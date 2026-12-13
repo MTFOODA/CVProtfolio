@@ -11,7 +11,8 @@ from urllib.request import Request, urlopen
 
 
 def main():
-    origin = 'https://cvprotfolio.mohamed-fooda-mtf.workers.dev'
+    config = json.loads(Path('assets/config/public_app_config.json').read_text())
+    origin = config['SHARE_BASE_URL'].rstrip('/')
     checks = []
     local = Path('build/web')
     for route, kind in [
@@ -22,6 +23,7 @@ def main():
         ('/flutter_bootstrap.js', 'javascript'),
         ('/main.dart.js', 'javascript'),
         ('/manifest.json', 'json'),
+        ('/assets/assets/config/public_app_config.json', 'json'),
         ('/icons/Icon-192.png', 'image/png'),
         ('/icons/Icon-512.png', 'image/png'),
         ('/icons/Icon-maskable-192.png', 'image/png'),
@@ -45,6 +47,9 @@ def main():
             digest = hashlib.sha256(data).hexdigest()
             assert digest == hashlib.sha256((local / 'main.dart.js').read_bytes()).hexdigest(), 'Hosted JS differs from this build'
             check['sha256'] = digest
+        elif route == '/assets/assets/config/public_app_config.json':
+            assert json.loads(data) == config, 'Hosted public configuration differs from this build'
+            check['share_origin'] = json.loads(data)['SHARE_BASE_URL']
         elif kind == 'image/png':
             assert data == (local / route.lstrip('/')).read_bytes(), f'Stale branding asset: {route}'
             check['sha256'] = hashlib.sha256(data).hexdigest()

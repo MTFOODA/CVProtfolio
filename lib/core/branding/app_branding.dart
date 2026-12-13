@@ -26,6 +26,6 @@ const String kDeveloperGitHubUrl = 'https://github.com/MTFOODA';
 const String kDeveloperLinkedInUrl =
     'https://www.linkedin.com/in/mohamed-fooda-08b00132a/';
 const String kOfficialWebAppUrl =
-    'https://cvprotfolio.mohamed-fooda-mtf.workers.dev';
+    'https://cvprotfolio.mtfooda.workers.dev';
 const String kAndroidAppDownloadUrl =
     'https://github.com/MTFOODA/CVProtfolio/releases/latest/download/cv-portfolio-builder.apk';

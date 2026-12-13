@@ -118,6 +118,6 @@ remain readable, and these changes need no new database migration. For the
 reported Android run problem, see [the ADB diagnostic handoff](docs/ANDROID_RUN_DIAGNOSTICS.md)
 and `tools/run_android_debug.ps1` after connecting the phone.
 
-Shared portfolio visitors can open the public [About page](https://cvprotfolio.mohamed-fooda-mtf.workers.dev/about)
+Shared portfolio visitors can open the public [About page](https://cvprotfolio.mtfooda.workers.dev/about)
 through the circular information icon. Developer links and official Android/web
 downloads are documented in [docs/ABOUT_APP.md](docs/ABOUT_APP.md).

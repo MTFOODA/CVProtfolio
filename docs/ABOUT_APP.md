@@ -15,7 +15,7 @@ the original viewer's state when returning with Back.
 
 - Developer GitHub: https://github.com/MTFOODA
 - Developer LinkedIn: https://www.linkedin.com/in/mohamed-fooda-08b00132a/
-- Web app: https://cvprotfolio.mohamed-fooda-mtf.workers.dev
+- Web app: https://cvprotfolio.mtfooda.workers.dev
 - Stable APK link: https://github.com/MTFOODA/CVProtfolio/releases/latest/download/cv-portfolio-builder.apk
 
 The APK is hosted as a GitHub Release asset. The helper

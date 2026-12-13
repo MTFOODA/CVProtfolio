@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:cv_portfolio_maker/core/config/app_config.dart';
+import 'package:cv_portfolio_maker/core/branding/app_branding.dart';
 import 'package:cv_portfolio_maker/data/auth/auth_service.dart';
 import 'package:cv_portfolio_maker/data/auth/local_auth_service.dart';
 import 'package:cv_portfolio_maker/data/auth/supabase_auth_service.dart';
@@ -84,6 +85,11 @@ void main() {
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final config = await AppConfig.load(environmentValues: const {});
+      expect(config.shareBaseUrl, kOfficialWebAppUrl);
+      expect(
+        Uri.parse(config.shareBaseUrl).host,
+        'cvprotfolio.mtfooda.workers.dev',
+      );
       expect(config.isSupabaseConfigured, isTrue);
       expect(config.hasGoogleWebClientId, isTrue);
       expect(createAuthService(config), isA<SupabaseAuthService>());

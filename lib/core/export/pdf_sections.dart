@@ -496,7 +496,34 @@ class SectionRenderer {
                       padding: pw.EdgeInsets.only(
                         bottom: style.spacing.itemSpacing / 2,
                       ),
-                      child: _text(skill.name!.trim(), style.style()),
+                      child: pw.Row(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: style.rtl
+                            ? [
+                                pw.Expanded(
+                                  child: _text(
+                                    skill.name!.trim(),
+                                    style.style(),
+                                  ),
+                                ),
+                                pw.SizedBox(
+                                  width: style.typography.bodyFontSize * 1.2,
+                                  child: _text('\u2022', style.style()),
+                                ),
+                              ]
+                            : [
+                                pw.SizedBox(
+                                  width: style.typography.bodyFontSize * 1.2,
+                                  child: _text('\u2022', style.style()),
+                                ),
+                                pw.Expanded(
+                                  child: _text(
+                                    skill.name!.trim(),
+                                    style.style(),
+                                  ),
+                                ),
+                              ],
+                      ),
                     ),
                 ],
               ),

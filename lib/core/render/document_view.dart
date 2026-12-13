@@ -553,9 +553,20 @@ class _DocumentSection extends StatelessWidget {
                             padding: EdgeInsets.only(
                               bottom: spacing.itemSpacing / 2,
                             ),
-                            child: Text(
-                              _label(skill.name, skill.proficiency),
-                              style: bodyStyle,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: (bodyStyle.fontSize ?? 10.5) * 1.2,
+                                  child: Text('\u2022', style: bodyStyle),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    _label(skill.name, skill.proficiency),
+                                    style: bodyStyle,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],

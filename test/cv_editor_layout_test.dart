@@ -133,6 +133,7 @@ void main() {
           expect(flutter.dy, greaterThan(dart.dy));
           expect(nextColumn.dy, closeTo(dart.dy, .1));
           expect((nextColumn.dx - dart.dx).abs(), greaterThan(50));
+          expect(find.text('\u2022'), findsNWidgets(5));
           expect(tester.takeException(), isNull);
         }
       }
@@ -438,6 +439,7 @@ void main() {
             .map((m) => m.group(0)!)
             .singleWhere((table) => table.contains('Dart'));
         expect(RegExp(r'<w:tc>').allMatches(table), hasLength(3));
+        expect(RegExp(r'<w:numPr>').allMatches(table), hasLength(5));
         final cells = RegExp(
           r'<w:tc>.*?</w:tc>',
           dotAll: true,

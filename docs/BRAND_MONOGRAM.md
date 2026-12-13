@@ -37,7 +37,7 @@ Version `1.0.4+5` is published on the existing web host and public Android downl
 The installed-package metadata reports versionName `1.0.4`, versionCode `5`,
 min SDK 24 and target SDK 36. The existing signing configuration is retained.
 
-- [Web app](https://cvprotfolio.mohamed-fooda-mtf.workers.dev).
+- [Web app](https://cvprotfolio.mtfooda.workers.dev).
 - Cloudflare version: `a87ff459-b1a1-4a06-8553-7ea670a61ee8`.
 - All 14 HTTP delivery checks passed. Hosted PNG branding assets,
   app shell and JavaScript match the local release byte for byte.

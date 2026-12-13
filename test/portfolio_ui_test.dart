@@ -794,6 +794,22 @@ void main() {
     );
   });
 
+  test('existing published slugs use the newly configured host', () {
+    final published = document.copyWith(
+      published: true,
+      shareMode: ShareMode.publicLink,
+      publicSlug: () => 'existing-portfolio',
+    );
+    expect(
+      portfolioShareUrl(
+        published,
+        'https://cvprotfolio.mtfooda.workers.dev',
+        local: false,
+      ),
+      'https://cvprotfolio.mtfooda.workers.dev/p/existing-portfolio',
+    );
+  });
+
   testWidgets('missing and broken images render the local placeholder', (
     tester,
   ) async {

@@ -5,6 +5,23 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test(
+    'Google and recovery callbacks stay on the migrated production host',
+    () {
+      final current = Uri.parse(
+        'https://cvprotfolio.mtfooda.workers.dev/login'
+        '?from=%2Fportfolio&code=previous#access_token=previous',
+      );
+      expect(
+        webAuthRedirect(current),
+        'https://cvprotfolio.mtfooda.workers.dev/login?from=%2Fportfolio',
+      );
+      expect(
+        webAuthRedirect(current, recovery: true),
+        'https://cvprotfolio.mtfooda.workers.dev/login?auth=recovery&from=%2Fportfolio',
+      );
+    },
+  );
   test('auth callbacks retain only a safe in-app destination', () {
     final uri = Uri.https('app.example.test', '/login', {
       'from': '/wizard/cv-1',

@@ -133,7 +133,7 @@ variables with `--keep-vars`.
 | Live backend | Nine read-only checks passed; `share-media` HTTP 404 is the sole failed check. Final CLI check still reports `AccessTokenRequiredError`; `build/modernization-supabase-auth-status.log` |
 | Android/browser runtime | Not fully verified: emulator disconnected; Edge framework run stalled. These are not passing interaction tests |
 
-Application: https://cvprotfolio.mohamed-fooda-mtf.workers.dev
+Application: https://cvprotfolio.mtfooda.workers.dev
 
 Hosted verification time (UTC): `2026-11-07T10:25:57.610421+00:00`.
 Web app JS SHA-256: `fe817b812878b5ca4a72b1f6c82c417bc34cb0ba6af8b59d562b197de39b8aaa`.
@@ -242,7 +242,7 @@ successful physical-phone debug run.
 
 The existing Cloudflare Worker was updated with `--keep-vars`; version
 `f3e06395-18b8-4563-941e-c67fdb880378`. Application:
-https://cvprotfolio.mohamed-fooda-mtf.workers.dev
+https://cvprotfolio.mtfooda.workers.dev
 
 Seven hosted checks passed at `2026-11-07T15:54:31.859351+00:00`:
 root, slug and token SPA fallbacks, bootstrap JS, main JS, manifest and icon.
