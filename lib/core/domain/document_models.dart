@@ -477,10 +477,13 @@ class PresentationConfig {
     this.projectCardStyle = 'card',
     this.projectImageAspectRatio = 1.6,
     this.showProjectTechChips = true,
-    this.skillsStyle = 'chips',
+    String skillsStyle = 'columns',
     this.skillsColumns = 2,
+    this.languagesColumns = 2,
     this.skillGroups = const {},
-  });
+  }) : skillsStyle = skillsStyle == 'grouped' || skillsStyle == 'comma'
+           ? skillsStyle
+           : 'columns';
 
   final DividerStyle dividerStyle;
   final AvatarShape avatarShape;
@@ -522,6 +525,7 @@ class PresentationConfig {
   /// CV-only skills presentation. Group assignments override profile categories.
   final String skillsStyle;
   final int skillsColumns;
+  final int languagesColumns;
   final Map<String, String> skillGroups;
 
   PresentationConfig copyWith({
@@ -545,6 +549,7 @@ class PresentationConfig {
     bool? showProjectTechChips,
     String? skillsStyle,
     int? skillsColumns,
+    int? languagesColumns,
     Map<String, String>? skillGroups,
   }) => PresentationConfig(
     dividerStyle: dividerStyle ?? this.dividerStyle,
@@ -568,6 +573,7 @@ class PresentationConfig {
     showProjectTechChips: showProjectTechChips ?? this.showProjectTechChips,
     skillsStyle: skillsStyle ?? this.skillsStyle,
     skillsColumns: skillsColumns ?? this.skillsColumns,
+    languagesColumns: languagesColumns ?? this.languagesColumns,
     skillGroups: skillGroups ?? this.skillGroups,
   );
 
@@ -593,18 +599,11 @@ class PresentationConfig {
     projectImageAspectRatio:
         (json['projectImageAspectRatio'] as num?)?.toDouble() ?? 1.6,
     showProjectTechChips: json['showProjectTechChips'] as bool? ?? true,
-    skillsStyle:
-        const [
-          'chips',
-          'grouped',
-          'comma',
-          'columns',
-          'rows',
-        ].contains(json['skillsStyle'])
-        ? json['skillsStyle'] == 'rows'
-              ? 'columns'
-              : json['skillsStyle'] as String
-        : 'chips',
+    skillsStyle: json['skillsStyle'] is String
+        ? json['skillsStyle'] as String
+        : 'columns',
+    languagesColumns:
+        (json['languagesColumns'] as num?)?.toInt().clamp(2, 3) ?? 2,
     skillsColumns:
         ((json['skillsColumns'] as num? ?? json['skillsRows'] as num?)
                     ?.toInt() ??
@@ -639,6 +638,7 @@ class PresentationConfig {
     'showProjectTechChips': showProjectTechChips,
     'skillsStyle': skillsStyle,
     'skillsColumns': skillsColumns,
+    'languagesColumns': languagesColumns,
     'skillGroups': skillGroups,
   };
 }

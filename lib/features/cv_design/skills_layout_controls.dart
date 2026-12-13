@@ -35,7 +35,6 @@ class SkillsLayoutControls extends StatelessWidget {
         DesignChoices<String>(
           value: p.skillsStyle,
           options: {
-            'chips': context.tr('skillsChips'),
             'grouped': context.tr('skillsGrouped'),
             'comma': context.tr('skillsComma'),
             'columns': context.tr('skillsColumns'),

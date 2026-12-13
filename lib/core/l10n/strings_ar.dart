@@ -6,7 +6,7 @@ const Map<String, String> arStrings = {
   'resumeImportedCv': 'استمر في التعديل',
   'projectWebsiteUrl': 'رابط موقع المشروع (اختياري)',
   'skillsDisplay': 'عرض المهارات',
-  'skillsChips': 'الشكل الحالي',
+  'languagesDisplay': 'عرض اللغات',
   'skillsGrouped': 'مجموعات بأسماء',
   'skillsComma': 'بفواصل',
   'skillsColumns': 'أعمدة رأسية',

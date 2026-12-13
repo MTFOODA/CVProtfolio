@@ -254,7 +254,11 @@ void main() {
         'Teamwork',
       ]);
     }
-    expect(PresentationConfig.fromJson({}).skillsStyle, 'chips');
+    expect(PresentationConfig.fromJson({}).skillsStyle, 'columns');
+    expect(
+      PresentationConfig.fromJson({'skillsStyle': 'chips'}).skillsStyle,
+      'columns',
+    );
     final migrated = PresentationConfig.fromJson({
       'skillsStyle': 'rows',
       'skillsRows': 1,
@@ -343,6 +347,25 @@ void main() {
       }
 
       await mount();
+      expect(
+        tester
+            .widgetList<DesignCard>(find.byType(DesignCard))
+            .map((c) => c.title),
+        [
+          'Document title',
+          'Layout',
+          'Change section layout',
+          'Font',
+          'Font Size',
+          'Spacing',
+          'Date & Location Position',
+          'Header',
+          'CV Icons',
+          'Skills display',
+          'Language display',
+        ],
+      );
+      expect(find.text('Current style'), findsNothing);
       expect(find.text('Document layout & sections'), findsNothing);
       final order = find.widgetWithText(DesignCard, 'Change section layout');
       await tester.ensureVisible(order);
@@ -430,7 +453,10 @@ void main() {
       await tester.ensureVisible(rows);
       await tester.tap(rows);
       await tester.pumpAndSettle();
-      final three = find.widgetWithText(ChoiceChip, 'Three columns');
+      final three = find.descendant(
+        of: find.widgetWithText(DesignCard, 'Skills display'),
+        matching: find.widgetWithText(ChoiceChip, 'Three columns'),
+      );
       await tester.ensureVisible(three);
       await tester.tap(three);
       await tester.pumpAndSettle();

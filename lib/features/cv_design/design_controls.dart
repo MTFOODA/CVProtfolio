@@ -26,47 +26,6 @@ class CvDesignControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DesignCard(
-          title: 'CV Icons',
-          children: [
-            const DesignLabel('Section Icons'),
-            DesignChoices<bool>(
-              value: p.showSectionIcons,
-              options: const {true: 'Show Icons', false: 'No Icons'},
-              onChanged: (value) =>
-                  presentation(p.copyWith(showSectionIcons: value)),
-            ),
-            const DesignLabel('Entry Link Icons'),
-            DesignChoices<bool>(
-              value: p.showEntryLinkIcons,
-              options: const {true: 'Show Icons', false: 'No Icons'},
-              onChanged: (value) =>
-                  presentation(p.copyWith(showEntryLinkIcons: value)),
-            ),
-          ],
-        ),
-        DesignCard(
-          title: 'Date & Location Position',
-          children: [
-            DesignChoices<String>(
-              value: p.dateLocationPosition,
-              options: const {'right': 'Right', 'belowTitle': 'Below Title'},
-              onChanged: (value) =>
-                  presentation(p.copyWith(dateLocationPosition: value)),
-            ),
-            const DesignLabel('School & Employer Position'),
-            DesignChoices<String>(
-              value: p.organizationPosition,
-              options: const {
-                'belowTitle': 'Below Title',
-                'besideTitle': 'Beside Title',
-                'withDate': 'With Date',
-              },
-              onChanged: (value) =>
-                  presentation(p.copyWith(organizationPosition: value)),
-            ),
-          ],
-        ),
-        DesignCard(
           title: 'Font',
           children: [
             DesignFontDropdown(
@@ -93,6 +52,50 @@ class CvDesignControls extends StatelessWidget {
               onChanged: (value) => onChanged(
                 design.copyWith(typography: t.copyWith(nameFont: value)),
               ),
+            ),
+          ],
+        ),
+        DesignCard(
+          title: 'Font Size',
+          children: [
+            for (final control in CvDesignValue.values.take(6))
+              DesignNumberControl(
+                control: control,
+                design: design,
+                onChanged: onChanged,
+              ),
+          ],
+        ),
+        DesignCard(
+          title: 'Spacing',
+          children: [
+            for (final control in CvDesignValue.values.skip(6))
+              DesignNumberControl(
+                control: control,
+                design: design,
+                onChanged: onChanged,
+              ),
+          ],
+        ),
+        DesignCard(
+          title: 'Date & Location Position',
+          children: [
+            DesignChoices<String>(
+              value: p.dateLocationPosition,
+              options: const {'right': 'Right', 'belowTitle': 'Below Title'},
+              onChanged: (value) =>
+                  presentation(p.copyWith(dateLocationPosition: value)),
+            ),
+            const DesignLabel('School & Employer Position'),
+            DesignChoices<String>(
+              value: p.organizationPosition,
+              options: const {
+                'belowTitle': 'Below Title',
+                'besideTitle': 'Beside Title',
+                'withDate': 'With Date',
+              },
+              onChanged: (value) =>
+                  presentation(p.copyWith(organizationPosition: value)),
             ),
           ],
         ),
@@ -242,25 +245,22 @@ class CvDesignControls extends StatelessWidget {
           ],
         ),
         DesignCard(
-          title: 'Font Size',
+          title: 'CV Icons',
           children: [
-            for (final control in CvDesignValue.values.take(6))
-              DesignNumberControl(
-                control: control,
-                design: design,
-                onChanged: onChanged,
-              ),
-          ],
-        ),
-        DesignCard(
-          title: 'Spacing',
-          children: [
-            for (final control in CvDesignValue.values.skip(6))
-              DesignNumberControl(
-                control: control,
-                design: design,
-                onChanged: onChanged,
-              ),
+            const DesignLabel('Section Icons'),
+            DesignChoices<bool>(
+              value: p.showSectionIcons,
+              options: const {true: 'Show Icons', false: 'No Icons'},
+              onChanged: (value) =>
+                  presentation(p.copyWith(showSectionIcons: value)),
+            ),
+            const DesignLabel('Entry Link Icons'),
+            DesignChoices<bool>(
+              value: p.showEntryLinkIcons,
+              options: const {true: 'Show Icons', false: 'No Icons'},
+              onChanged: (value) =>
+                  presentation(p.copyWith(showEntryLinkIcons: value)),
+            ),
           ],
         ),
       ],

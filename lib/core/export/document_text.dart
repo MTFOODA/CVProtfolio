@@ -247,15 +247,26 @@ void _appendSection(
       }
 
     case SectionKind.languages:
-      for (final l in section.languages) {
-        final level = proficiencyLabel(
-          l.proficiency,
-          languageCode: languageCode,
-        );
+      final columns = [
+        for (final column in languageColumns(section.languages, presentation))
+          [
+            for (final language in column)
+              joinParts([
+                language.name,
+                proficiencyLabel(
+                  language.proficiency,
+                  languageCode: languageCode,
+                ),
+              ]),
+          ],
+      ];
+      if (columns.isNotEmpty) {
         lines.add(
           DocumentLine(
-            joinParts([l.name, level.isEmpty ? null : level]),
+            columns.expand((c) => c).join(', '),
             level: 3,
+            role: 'skillColumns',
+            skillColumns: columns,
           ),
         );
       }

@@ -202,6 +202,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(DocumentView), findsOneWidget);
+      await tester.ensureVisible(find.text('Right'));
       await tester.tap(find.text('Right'));
       await tester.pumpAndSettle();
       expect(
@@ -317,6 +318,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Right'));
     await tester.tap(find.text('Right'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));

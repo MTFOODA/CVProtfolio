@@ -7,7 +7,6 @@ import '../../core/widgets/app_surfaces.dart';
 
 import '../cv_design/cv_design_settings_screen.dart';
 import '../cv_design/design_controls.dart';
-import '../cv_design/skills_layout_controls.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -326,7 +325,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
         onSave: _save,
         onExport: _openExport,
         titleController: _titleController,
-        additionalControls: _buildCvLayoutControls(),
+        layoutControls: _buildCvLayoutControls(),
       );
     }
     return Scaffold(
@@ -460,7 +459,6 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
       _setSections(sections);
     }
 
-    final skills = populated.expand((section) => section.skills).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -511,12 +509,6 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                   ],
                 ),
             ],
-          ),
-        if (skills.isNotEmpty)
-          SkillsLayoutControls(
-            skills: skills,
-            design: _design,
-            onChanged: (design) => setState(() => _design = design),
           ),
       ],
     );

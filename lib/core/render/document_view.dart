@@ -568,42 +568,13 @@ class _DocumentSection extends StatelessWidget {
         if (groups.isEmpty) return const [];
         if (presentation.skillsStyle == 'columns') {
           return [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < groups.single.columns.length; i++) ...[
-                  if (i > 0) SizedBox(width: spacing.itemSpacing),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final skill in groups.single.columns[i])
-                          Padding(
-                            padding: EdgeInsets.only(
-                              bottom: spacing.itemSpacing / 2,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: (bodyStyle.fontSize ?? 10.5) * 1.2,
-                                  child: Text('\u2022', style: bodyStyle),
-                                ),
-                                Expanded(
-                                  child: Text(
-                                    _label(skill.name, skill.proficiency),
-                                    style: bodyStyle,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+            _bulletedColumns([
+              for (final column in groups.single.columns)
+                [
+                  for (final skill in column)
+                    _label(skill.name, skill.proficiency),
                 ],
-              ],
-            ),
+            ]),
           ];
         }
         return [
@@ -627,27 +598,26 @@ class _DocumentSection extends StatelessWidget {
                       ),
                       style: bodyStyle,
                     )
-                  : presentation.skillsStyle == 'comma'
-                  ? Text(
+                  : Text(
                       group.columns.single
                           .map((s) => _label(s.name, s.proficiency))
                           .join(', '),
                       style: bodyStyle,
-                    )
-                  : _chips(
-                      context,
-                      group.columns.single.map(
-                        (s) => _label(s.name, s.proficiency),
-                      ),
                     ),
             ),
         ];
       case SectionKind.languages:
         return [
-          _chips(
-            context,
-            section.languages.map((l) => _label(l.name, l.proficiency)),
-          ),
+          _bulletedColumns([
+            for (final column in languageColumns(
+              section.languages,
+              presentation,
+            ))
+              [
+                for (final language in column)
+                  _label(language.name, language.proficiency),
+              ],
+          ]),
         ];
       case SectionKind.certificates:
         return [for (final e in section.certificates) _certificate(context, e)];
@@ -824,28 +794,35 @@ class _DocumentSection extends StatelessWidget {
     ],
   );
 
-  Widget _chips(BuildContext c, Iterable<String> labels) {
-    final visible = labels.where((l) => l.isNotEmpty).toList();
-    if (visible.isEmpty) return const SizedBox.shrink();
-    return Wrap(
-      spacing: spacing.itemSpacing,
-      runSpacing: spacing.itemSpacing,
-      children: [
-        for (final label in visible)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Color(colors.accent).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              label,
-              style: bodyStyle.copyWith(color: Color(colors.accent)),
-            ),
+  Widget _bulletedColumns(List<List<String>> columns) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < columns.length; i++) ...[
+        if (i > 0) SizedBox(width: spacing.itemSpacing),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final label in columns[i])
+                Padding(
+                  padding: EdgeInsets.only(bottom: spacing.itemSpacing / 2),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: (bodyStyle.fontSize ?? 10.5) * 1.2,
+                        child: Text('\u2022', style: bodyStyle),
+                      ),
+                      Expanded(child: Text(label, style: bodyStyle)),
+                    ],
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
-    );
-  }
+    ],
+  );
 }
 
 class _SectionHeading extends StatelessWidget {

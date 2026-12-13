@@ -49,7 +49,7 @@ const Map<String, String> enStrings = {
   'resumeImportedCv': 'Continue editing',
   'projectWebsiteUrl': 'Project website URL (optional)',
   'skillsDisplay': 'Skills display',
-  'skillsChips': 'Current style',
+  'languagesDisplay': 'Language display',
   'skillsGrouped': 'Named groups',
   'skillsComma': 'Comma-separated',
   'skillsColumns': 'Vertical columns',

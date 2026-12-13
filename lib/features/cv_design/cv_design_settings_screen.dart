@@ -16,6 +16,8 @@ import '../../core/render/resolved_document.dart';
 import '../../core/render/section_titles.dart';
 import '../../core/widgets/cv_preview_zoom.dart';
 import 'design_controls.dart';
+import 'skills_layout_controls.dart';
+import 'language_layout_controls.dart';
 
 class CvDesignSettingsScreen extends StatefulWidget {
   const CvDesignSettingsScreen({
@@ -25,7 +27,7 @@ class CvDesignSettingsScreen extends StatefulWidget {
     required this.design,
     required this.onSave,
     this.onExport,
-    this.additionalControls,
+    this.layoutControls,
     this.titleController,
   });
   final CvDocument document;
@@ -35,7 +37,7 @@ class CvDesignSettingsScreen extends StatefulWidget {
   final ValueNotifier<DocumentDesign> design;
   final Future<bool> Function() onSave;
   final Future<void> Function()? onExport;
-  final Widget? additionalControls;
+  final Widget? layoutControls;
   final TextEditingController? titleController;
   @override
   State<CvDesignSettingsScreen> createState() => _CvDesignSettingsScreenState();
@@ -228,13 +230,30 @@ class _CvDesignSettingsScreenState extends State<CvDesignSettingsScreen> {
                           absorbing: _saving,
                           child: Column(
                             children: [
+                              if (widget.layoutControls != null)
+                                widget.layoutControls!,
                               CvDesignControls(
                                 design: design,
                                 onChanged: (value) =>
                                     widget.design.value = value,
                               ),
-                              if (widget.additionalControls != null)
-                                widget.additionalControls!,
+                              SkillsLayoutControls(
+                                skills: widget.profile.skills
+                                    .where(
+                                      (s) =>
+                                          s.visible &&
+                                          (s.name ?? '').trim().isNotEmpty,
+                                    )
+                                    .toList(),
+                                design: design,
+                                onChanged: (value) =>
+                                    widget.design.value = value,
+                              ),
+                              LanguageLayoutControls(
+                                design: design,
+                                onChanged: (value) =>
+                                    widget.design.value = value,
+                              ),
                             ],
                           ),
                         ),

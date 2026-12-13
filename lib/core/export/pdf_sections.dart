@@ -158,15 +158,22 @@ class SectionRenderer {
         return [_skills(section.skills)];
 
       case SectionKind.languages:
-        return [
-          for (final l in section.languages)
-            _fullWidth(
-              _text(
-                joinNonEmpty([l.name, proficiencyLabel(l.proficiency)]),
-                style.style(),
-              ),
-            ),
+        final columns = [
+          for (final column in languageColumns(
+            section.languages,
+            style.presentation,
+          ))
+            [
+              for (final language in column)
+                joinNonEmpty([
+                  language.name,
+                  proficiencyLabel(language.proficiency),
+                ]),
+            ],
         ];
+        return style.ats
+            ? [for (final label in columns.expand((c) => c)) _bullet(label)]
+            : [_bulletedColumns(columns)];
 
       case SectionKind.certificates:
         return [
@@ -484,74 +491,15 @@ class SectionRenderer {
     ]);
   }
 
-  /// Skills as outlined chips, or a plain comma list for ATS output.
+  /// Text-only skills: named groups, comma lists or bulleted columns.
   pw.Widget _skills(List<SkillEntry> skills) {
     final groups = skillsLayout(skills, style.presentation);
     if (groups.isEmpty) return pw.SizedBox.shrink();
     if (style.presentation.skillsStyle == 'columns' && !style.ats) {
-      final columns = groups.single.columns;
-      return pw.Table(
-        columnWidths: {
-          for (var i = 0; i < columns.length; i++)
-            i: const pw.FlexColumnWidth(),
-        },
-        defaultVerticalAlignment: pw.TableCellVerticalAlignment.top,
-        children: [
-          for (
-            var row = 0;
-            row <
-                columns
-                    .map((column) => column.length)
-                    .reduce((a, b) => a > b ? a : b);
-            row++
-          )
-            pw.TableRow(
-              children: [
-                for (var column = 0; column < columns.length; column++)
-                  pw.Padding(
-                    padding: pw.EdgeInsets.only(
-                      right: column == columns.length - 1
-                          ? 0
-                          : style.spacing.itemSpacing,
-                      bottom: style.spacing.itemSpacing / 2,
-                    ),
-                    child: row >= columns[column].length
-                        ? pw.SizedBox()
-                        : pw.Row(
-                            crossAxisAlignment: pw.CrossAxisAlignment.start,
-                            children: style.rtl
-                                ? [
-                                    pw.Expanded(
-                                      child: _text(
-                                        columns[column][row].name!.trim(),
-                                        style.style(),
-                                      ),
-                                    ),
-                                    pw.SizedBox(
-                                      width:
-                                          style.typography.bodyFontSize * 1.2,
-                                      child: _text('\u2022', style.style()),
-                                    ),
-                                  ]
-                                : [
-                                    pw.SizedBox(
-                                      width:
-                                          style.typography.bodyFontSize * 1.2,
-                                      child: _text('\u2022', style.style()),
-                                    ),
-                                    pw.Expanded(
-                                      child: _text(
-                                        columns[column][row].name!.trim(),
-                                        style.style(),
-                                      ),
-                                    ),
-                                  ],
-                          ),
-                  ),
-              ],
-            ),
-        ],
-      );
+      return _bulletedColumns([
+        for (final column in groups.single.columns)
+          [for (final skill in column) skill.name!.trim()],
+      ]);
     }
 
     return pw.Column(
@@ -581,10 +529,7 @@ class SectionRenderer {
                     ),
                     textAlign: style.bodyAlign,
                   )
-                : style.ats ||
-                      style.presentation.skillsStyle == 'comma' ||
-                      style.presentation.skillsStyle == 'columns'
-                ? _fullWidth(
+                : _fullWidth(
                     _text(
                       group.columns
                           .expand((c) => c)
@@ -592,34 +537,74 @@ class SectionRenderer {
                           .join(', '),
                       style.style(),
                     ),
-                  )
-                : _skillChips(
-                    group.columns.single.map((s) => s.name!.trim()).toList(),
                   ),
           ),
       ],
     );
   }
 
-  pw.Widget _skillChips(List<String> names) => pw.Wrap(
-    alignment: style.rtl ? pw.WrapAlignment.end : pw.WrapAlignment.start,
-    spacing: style.spacing.itemSpacing / 2,
-    runSpacing: style.spacing.itemSpacing / 2,
-    children: [
-      for (final name in names)
-        pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: style.dividerColor, width: 0.5),
-            borderRadius: pw.BorderRadius.circular(8),
+  pw.Widget _bulletedColumns(List<List<String>> columns) {
+    if (columns.isEmpty) return pw.SizedBox.shrink();
+    return pw.Table(
+      columnWidths: {
+        for (var i = 0; i < columns.length; i++) i: const pw.FlexColumnWidth(),
+      },
+      defaultVerticalAlignment: pw.TableCellVerticalAlignment.top,
+      children: [
+        for (
+          var row = 0;
+          row <
+              columns
+                  .map((column) => column.length)
+                  .reduce((a, b) => a > b ? a : b);
+          row++
+        )
+          pw.TableRow(
+            children: [
+              for (var column = 0; column < columns.length; column++)
+                pw.Padding(
+                  padding: pw.EdgeInsets.only(
+                    right: column == columns.length - 1
+                        ? 0
+                        : style.spacing.itemSpacing,
+                    bottom: style.spacing.itemSpacing / 2,
+                  ),
+                  child: row >= columns[column].length
+                      ? pw.SizedBox()
+                      : pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: style.rtl
+                              ? [
+                                  pw.Expanded(
+                                    child: _text(
+                                      columns[column][row],
+                                      style.style(),
+                                    ),
+                                  ),
+                                  pw.SizedBox(
+                                    width: style.typography.bodyFontSize * 1.2,
+                                    child: _text('\u2022', style.style()),
+                                  ),
+                                ]
+                              : [
+                                  pw.SizedBox(
+                                    width: style.typography.bodyFontSize * 1.2,
+                                    child: _text('\u2022', style.style()),
+                                  ),
+                                  pw.Expanded(
+                                    child: _text(
+                                      columns[column][row],
+                                      style.style(),
+                                    ),
+                                  ),
+                                ],
+                        ),
+                ),
+            ],
           ),
-          child: _text(
-            name,
-            style.style(size: style.typography.bodyFontSize - 1),
-          ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 
   /// Projects honouring the configured card style.
   pw.Widget _projects(List<ProjectEntry> projects) {

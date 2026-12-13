@@ -30,14 +30,28 @@ List<SkillDisplayGroup> skillsLayout(
   final columns = config.skillsStyle == 'columns'
       ? config.skillsColumns.clamp(2, 3)
       : 1;
-  final count = columns.clamp(1, visible.length);
+  return [SkillDisplayGroup(null, balancedColumns(visible, columns))];
+}
+
+/// Fill columns vertically while preserving source order and every entry.
+List<List<T>> balancedColumns<T>(List<T> values, int columns) {
+  if (values.isEmpty) return [];
+  final count = columns.clamp(1, values.length);
   var offset = 0;
-  final split = <List<SkillEntry>>[];
+  final split = <List<T>>[];
   for (var column = 0; column < count; column++) {
     final size =
-        visible.length ~/ count + (column < visible.length % count ? 1 : 0);
-    split.add(visible.sublist(offset, offset + size));
+        values.length ~/ count + (column < values.length % count ? 1 : 0);
+    split.add(values.sublist(offset, offset + size));
     offset += size;
   }
-  return [SkillDisplayGroup(null, split)];
+  return split;
 }
+
+List<List<LanguageEntry>> languageColumns(
+  List<LanguageEntry> languages,
+  PresentationConfig config,
+) => balancedColumns(
+  languages.where((l) => l.visible && l.name.trim().isNotEmpty).toList(),
+  config.languagesColumns.clamp(2, 3),
+);
