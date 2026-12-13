@@ -130,6 +130,7 @@ class SectionRenderer {
                   e.employmentType,
                 ]),
                 organization: e.company ?? '',
+                links: entryHeadingLinks(e.links),
               ),
               ...e.resolvedDescriptions
                   .where((d) => d.text.trim().isNotEmpty)
@@ -143,8 +144,9 @@ class SectionRenderer {
             _block([
               _entryHeader(
                 joinNonEmpty([e.qualification, e.fieldOfStudy]),
-                e.dateRange.format(),
+                joinNonEmpty([e.dateRange.format(), e.location]),
                 organization: e.institution ?? '',
+                links: entryHeadingLinks(e.links),
               ),
               if ((e.grade ?? '').trim().isNotEmpty) _bullet(e.grade!),
               if ((e.description ?? '').trim().isNotEmpty)
@@ -173,6 +175,7 @@ class SectionRenderer {
               _entryHeader(
                 joinNonEmpty([c.name, c.issuer]),
                 c.dateRange.format(),
+                links: entryHeadingLinks([c.credentialUrl ?? '']),
               ),
             ]),
         ];
@@ -184,6 +187,7 @@ class SectionRenderer {
               _entryHeader(
                 joinNonEmpty([c.name, c.institution]),
                 c.dateRange.format(),
+                links: entryHeadingLinks([c.credentialUrl ?? '']),
               ),
             ]),
         ];
@@ -219,6 +223,7 @@ class SectionRenderer {
               _entryHeader(
                 p.title ?? '',
                 joinNonEmpty([p.venue, p.dateRange.format()]),
+                links: entryHeadingLinks([p.credentialUrl ?? '']),
               ),
             ]),
         ];
@@ -244,10 +249,12 @@ class SectionRenderer {
         return [
           for (final e in section.customEntries)
             _block([
-              _entryTitle(e.title),
-              _optional(e.metadata, style.metaStyle()),
+              _entryHeader(
+                e.title,
+                e.metadata,
+                links: entryHeadingLinks([e.url ?? '']),
+              ),
               _optional(e.content, style.style()),
-              _linkLine('Website', e.url),
               if (!style.ats &&
                   e.imageUrl != null &&
                   images?.call(e.imageUrl!) != null)
@@ -289,6 +296,7 @@ class SectionRenderer {
     String organization = '',
     List<ProjectHeadingLink> links = const [],
   }) {
+    if (!style.presentation.showEntryLinkIcons) links = const [];
     final content = EntryHeadingContent.resolve(
       title: title,
       metadata: meta,
@@ -482,56 +490,70 @@ class SectionRenderer {
     if (groups.isEmpty) return pw.SizedBox.shrink();
     if (style.presentation.skillsStyle == 'columns' && !style.ats) {
       final columns = groups.single.columns;
-      return pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
+      return pw.Table(
+        columnWidths: {
+          for (var i = 0; i < columns.length; i++)
+            i: const pw.FlexColumnWidth(),
+        },
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.top,
         children: [
-          for (var i = 0; i < columns.length; i++) ...[
-            if (i > 0) pw.SizedBox(width: style.spacing.itemSpacing),
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                children: [
-                  for (final skill in columns[i])
-                    pw.Padding(
-                      padding: pw.EdgeInsets.only(
-                        bottom: style.spacing.itemSpacing / 2,
-                      ),
-                      child: pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: style.rtl
-                            ? [
-                                pw.Expanded(
-                                  child: _text(
-                                    skill.name!.trim(),
-                                    style.style(),
-                                  ),
-                                ),
-                                pw.SizedBox(
-                                  width: style.typography.bodyFontSize * 1.2,
-                                  child: _text('\u2022', style.style()),
-                                ),
-                              ]
-                            : [
-                                pw.SizedBox(
-                                  width: style.typography.bodyFontSize * 1.2,
-                                  child: _text('\u2022', style.style()),
-                                ),
-                                pw.Expanded(
-                                  child: _text(
-                                    skill.name!.trim(),
-                                    style.style(),
-                                  ),
-                                ),
-                              ],
-                      ),
+          for (
+            var row = 0;
+            row <
+                columns
+                    .map((column) => column.length)
+                    .reduce((a, b) => a > b ? a : b);
+            row++
+          )
+            pw.TableRow(
+              children: [
+                for (var column = 0; column < columns.length; column++)
+                  pw.Padding(
+                    padding: pw.EdgeInsets.only(
+                      right: column == columns.length - 1
+                          ? 0
+                          : style.spacing.itemSpacing,
+                      bottom: style.spacing.itemSpacing / 2,
                     ),
-                ],
-              ),
+                    child: row >= columns[column].length
+                        ? pw.SizedBox()
+                        : pw.Row(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: style.rtl
+                                ? [
+                                    pw.Expanded(
+                                      child: _text(
+                                        columns[column][row].name!.trim(),
+                                        style.style(),
+                                      ),
+                                    ),
+                                    pw.SizedBox(
+                                      width:
+                                          style.typography.bodyFontSize * 1.2,
+                                      child: _text('\u2022', style.style()),
+                                    ),
+                                  ]
+                                : [
+                                    pw.SizedBox(
+                                      width:
+                                          style.typography.bodyFontSize * 1.2,
+                                      child: _text('\u2022', style.style()),
+                                    ),
+                                    pw.Expanded(
+                                      child: _text(
+                                        columns[column][row].name!.trim(),
+                                        style.style(),
+                                      ),
+                                    ),
+                                  ],
+                          ),
+                  ),
+              ],
             ),
-          ],
         ],
       );
     }
+
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
@@ -686,38 +708,6 @@ class SectionRenderer {
       ...children.whereType<pw.Widget>(),
       pw.SizedBox(height: style.spacing.itemSpacing),
     ]);
-  }
-
-  pw.Widget? _linkLine(String label, String? url) {
-    final target = url?.trim() ?? '';
-    if (target.isEmpty) return null;
-    final icon = style.fonts.iconFont;
-    final text = style.ats
-        ? _text('$label: $target', style.metaStyle())
-        : pw.Row(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                pw.Text(
-                  String.fromCharCode(0xe157),
-                  style: pw.TextStyle(
-                    font: icon,
-                    fontNormal: icon,
-                    fontBold: icon,
-                    fontItalic: icon,
-                    fontBoldItalic: icon,
-                    fontSize: style.typography.bodyFontSize,
-                    color: style.secondaryColor,
-                  ),
-                ),
-                pw.SizedBox(width: 3),
-              ],
-              _text(label, style.metaStyle()),
-            ],
-          );
-    return isSafeExternalUrl(target)
-        ? pw.UrlLink(destination: target, child: text)
-        : text;
   }
 
   pw.MemoryImage? _cover(ProjectEntry p) {

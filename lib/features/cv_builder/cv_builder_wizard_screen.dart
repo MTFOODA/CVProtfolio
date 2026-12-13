@@ -18,6 +18,8 @@ import '../../core/widgets/app_surfaces.dart';
 import '../../core/widgets/date_range_fields.dart';
 import '../../core/widgets/profile_image.dart';
 import 'custom_entries_step.dart';
+import 'cv_ai_dialog.dart';
+import '../../core/ai/cv_ai_models.dart';
 import '../../core/utils/input_validation.dart';
 import '../../core/utils/profile_content.dart';
 import '../../core/design/templates.dart';
@@ -29,6 +31,7 @@ import 'project_entry_dialog.dart';
 import 'skill_entry_dialog.dart';
 
 import '../../core/widgets/contact_link_fields.dart';
+import '../../core/widgets/phone_number_field.dart';
 import '../../core/utils/contact_links.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,6 +127,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _locationController = TextEditingController();
+  final _militaryController = TextEditingController();
   final _linkedinController = TextEditingController();
   final _githubController = TextEditingController();
   final _websiteController = TextEditingController();
@@ -152,14 +156,19 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
   String? _customSectionId;
   Map<String, String> _sectionTitles = {};
   List<String> _removedSections = [];
-  String get _draftKey =>
-      widget.importDraft ? importDraftKey : widget.documentId ?? 'new';
+  bool _continuingSaved = false;
+  String get _draftKey => _continuingSaved && _document != null
+      ? _document!.id
+      : widget.importDraft
+      ? importDraftKey
+      : widget.documentId ?? 'new';
   List<TextEditingController> get _controllers => [
     _nameController,
     _titleController,
     _emailController,
     _phoneController,
     _locationController,
+    _militaryController,
     _linkedinController,
     _githubController,
     _websiteController,
@@ -278,6 +287,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
     _emailController.dispose();
     _phoneController.dispose();
     _locationController.dispose();
+    _militaryController.dispose();
     _linkedinController.dispose();
     _githubController.dispose();
     _websiteController.dispose();
@@ -370,6 +380,15 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       }
       return;
     }
+    _hydrateControllers();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _hydrating = false;
+    });
+  }
+
+  void _hydrateControllers() {
     if (_profile != null) {
       final details = _profile!.details;
       _nameController.text = details.fullName ?? '';
@@ -377,6 +396,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       _emailController.text = details.email ?? '';
       _phoneController.text = details.phone ?? '';
       _locationController.text = details.location ?? '';
+      _militaryController.text = details.militaryStatus ?? '';
       _linkedinController.text =
           details.links
               .where((url) => contactLinkKind(url) == 'LinkedIn')
@@ -407,11 +427,6 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       );
       _summaryController.text = details.summary ?? '';
     }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _hydrating = false;
-    });
   }
 
   UserProfile _captureProfile() {
@@ -439,6 +454,11 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
           (url, label) => !links.contains(url) || label.trim().isEmpty,
         );
     final details = ProfileDetails(
+      additionalPhones: [
+        for (final phone in _profile?.details.additionalPhones ?? <String>[])
+          internationalPhone(phone) ?? phone,
+      ],
+      militaryStatus: _militaryController.text.trim(),
       avatarUrl: _profile?.details.avatarUrl,
       linkLabels: labels,
       fullName: _nameController.text.trim().isNotEmpty
@@ -451,7 +471,8 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
           ? _emailController.text.trim()
           : null,
       phone: _phoneController.text.trim().isNotEmpty
-          ? _phoneController.text.trim()
+          ? internationalPhone(_phoneController.text) ??
+                _phoneController.text.trim()
           : null,
       location: _locationController.text.trim().isNotEmpty
           ? _locationController.text.trim()
@@ -495,7 +516,11 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       _draftChanged();
       throw FormatException(context.tr(invalid));
     }
+    final latest = _document == null
+        ? null
+        : await _backend!.loadDocument(_document!.id, userId);
     final document =
+        latest ??
         _document ??
         CvDocument(
           id: widget.documentId ?? newId(),
@@ -515,9 +540,6 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
         .read(backendProvider)
         .saveDocument(
           document.copyWith(
-            title: _nameController.text.trim().isNotEmpty
-                ? _nameController.text.trim()
-                : document.title,
             updatedAtIso: () => now,
             profileSnapshot: _profile,
             design: _pageDesign(document.design),
@@ -543,10 +565,37 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
     if (mounted && widget.importDraft) {
       ref.invalidate(importDraftProvider(userId));
     }
+    _continuingSaved = true;
     _hasDraftChanges = false;
     _draftDirty = false;
     ref.invalidate(profileProvider(userId));
     ref.invalidate(documentsProvider);
+  }
+
+  Future<void> _refreshSavedDocument() async {
+    final saved = await _backend!.loadDocument(_document!.id, _profile!.id);
+    if (!mounted || saved == null) return;
+    _hydrating = true;
+    _document = saved;
+    _profile = saved.profileSnapshot ?? _profile;
+    _profileMergeBaseline = _profile;
+    _sectionTitles = {};
+    _removedSections = [];
+    for (final step in _WizardStep.values.take(6)) {
+      final kind = step == _WizardStep.personal
+          ? SectionKind.personalDetails
+          : SectionKind.values.firstWhere((kind) => kind.name == step.name);
+      final section = saved.design.sectionOf(kind);
+      if ((section?.customTitle ?? '').trim().isNotEmpty) {
+        _sectionTitles[step.name] = section!.customTitle!;
+      }
+      if (step != _WizardStep.personal && section?.visible == false) {
+        _removedSections.add(step.name);
+      }
+    }
+    _hydrateControllers();
+    _hydrating = false;
+    setState(() {});
   }
 
   void _nextStep() {
@@ -559,6 +608,38 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
                   : null),
     );
     if (index >= 0 && index + 1 < _pages.length) _selectPage(_pages[index + 1]);
+  }
+
+  Future<void> _openAi() async {
+    final scope = CvAiScope(switch (_currentStep) {
+      _WizardStep.personal => 'details',
+      _WizardStep.experience => 'experiences',
+      _WizardStep.customEntries =>
+        _customSectionId == null ? 'custom_sections' : 'custom_entries',
+      _WizardStep.review => 'all',
+      _ => _currentStep.name,
+    }, parentId: _customSectionId);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CvAiDialog(
+        profile: _captureProfile(),
+        scope: scope,
+        onApply: (profile) {
+          _hydrating = true;
+          _profile = profile;
+          _hydrateControllers();
+          _hydrating = false;
+          if (_customSectionId != null &&
+              !profile.customSections.any((s) => s.id == _customSectionId)) {
+            _customSectionId = null;
+            _currentStep = _WizardStep.review;
+          }
+          setState(() {});
+          _draftChanged();
+        },
+      ),
+    );
   }
 
   void _prevStep() {
@@ -709,10 +790,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       ).sections)
         section.copyWith(
           customTitle: section.kind == SectionKind.custom
-              ? () => _profile!.customSections
-                    .where((page) => page.id == section.customSectionId)
-                    .firstOrNull
-                    ?.title
+              ? () => _customPageTitle(section)
               : _sectionTitles.containsKey(
                   section.kind == SectionKind.personalDetails
                       ? 'personal'
@@ -729,6 +807,19 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
         ),
     ],
   );
+
+  String? _customPageTitle(SectionConfig section) {
+    final current = _profile!.customSections
+        .where((s) => s.id == section.customSectionId)
+        .firstOrNull;
+    final previous = _profileMergeBaseline?.customSections
+        .where((s) => s.id == section.customSectionId)
+        .firstOrNull;
+    return current != null &&
+            (previous == null || current.title != previous.title)
+        ? current.title
+        : section.customTitle;
+  }
 
   void _skipToReview() {
     if (!(_personalForm.currentState?.validate() ?? true)) return;
@@ -785,6 +876,12 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
             onPressed: _saving ? null : _home,
           ),
           actions: [
+            IconButton(
+              key: const Key('cv-ai-assistant'),
+              tooltip: context.ui('CV writing assistant'),
+              onPressed: _saving ? null : _openAi,
+              icon: const Icon(Icons.auto_awesome),
+            ),
             IconButton(
               tooltip: context.tr('addEntry'),
               onPressed: _saving ? null : () => _pageAction(_addSectionPage),
@@ -926,7 +1023,6 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
                             : () async {
                                 final router = GoRouter.of(context);
                                 final messenger = ScaffoldMessenger.of(context);
-                                final savedMessage = context.tr('wizardSaved');
                                 final failedMessage = context.tr(
                                   'errorGeneric',
                                 );
@@ -934,31 +1030,12 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
                                 try {
                                   await _saveProfile();
                                   await _saveDocument();
-                                  messenger.showSnackBar(
-                                    SnackBar(content: Text(savedMessage)),
-                                  );
                                   // Open the generated document so the user can
                                   // review it and export PDF/DOCX immediately.
                                   final documentId = _document?.id;
-                                  if (widget.documentId == null && mounted) {
-                                    _hydrating = true;
-                                    _draftTimer?.cancel();
-                                    for (final controller in _controllers) {
-                                      controller.clear();
-                                    }
-                                    setState(() {
-                                      _document = null;
-                                      _profileMergeBaseline = null;
-                                      _profileSyncPending = false;
-                                      _profile = UserProfile(id: _profile!.id);
-                                      _currentStep = _WizardStep.personal;
-                                      _editedLinks = {};
-                                      _additionalLinks.load([], {});
-                                    });
-                                    _hydrating = false;
-                                  }
                                   if (documentId != null) {
-                                    router.push('/doc/$documentId');
+                                    await router.push('/doc/$documentId');
+                                    if (mounted) await _refreshSavedDocument();
                                   } else {
                                     router.go('/');
                                   }
@@ -1105,16 +1182,7 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
             textDirection: TextDirection.ltr,
           ),
           const SizedBox(height: AppSpacing.md),
-          TextFormField(
-            controller: _phoneController,
-            validator: context.validatePhone,
-            decoration: InputDecoration(
-              labelText: context.tr('phone'),
-              hintText: '+1 234 567 8900',
-            ),
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-          ),
+          PhoneNumberField(controller: _phoneController),
           const SizedBox(height: AppSpacing.md),
           TextFormField(
             controller: _locationController,
@@ -1122,6 +1190,14 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
             decoration: InputDecoration(
               labelText: context.tr('location'),
               hintText: context.ui('City, Country'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextFormField(
+            controller: _militaryController,
+            validator: (v) => context.validateText(v, max: 100),
+            decoration: InputDecoration(
+              labelText: context.ui('Military service'),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -1490,6 +1566,11 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
               _ReviewRow(
                 label: context.tr('location'),
                 value: profile!.details.location!,
+              ),
+            if (profile?.details.militaryStatus?.trim().isNotEmpty ?? false)
+              _ReviewRow(
+                label: context.ui('Military service'),
+                value: profile!.details.militaryStatus!,
               ),
             if (profile?.details.summary != null)
               _ReviewRow(
@@ -1976,6 +2057,9 @@ class _ExperienceEntryDialogState extends State<_ExperienceEntryDialog> {
   ];
   late DateRange _range = widget.initial?.dateRange ?? const DateRange();
 
+  late final _links = ContactLinksController()
+    ..load(widget.initial?.links ?? [], const {});
+
   final _form = GlobalKey<FormState>();
 
   @override
@@ -1983,6 +2067,7 @@ class _ExperienceEntryDialogState extends State<_ExperienceEntryDialog> {
     _positionController.dispose();
     _companyController.dispose();
     _locationController.dispose();
+    _links.dispose();
     super.dispose();
   }
 
@@ -2022,6 +2107,8 @@ class _ExperienceEntryDialogState extends State<_ExperienceEntryDialog> {
                 onChanged: (items) => setState(() => _descriptionItems = items),
               ),
               const SizedBox(height: AppSpacing.md),
+              ContactLinksEditor(controller: _links, showDisplayNames: false),
+              const SizedBox(height: AppSpacing.md),
               DateRangeFields(
                 value: _range,
                 onChanged: (value) => _range = value,
@@ -2051,6 +2138,7 @@ class _ExperienceEntryDialogState extends State<_ExperienceEntryDialog> {
                     .map((e) => e.formatted)
                     .toList(),
                 descriptionItems: _descriptionItems,
+                links: _links.urls,
               ),
             );
           },
@@ -2155,6 +2243,11 @@ class _EducationEntryDialog extends StatefulWidget {
 class _EducationEntryDialogState extends State<_EducationEntryDialog> {
   late DateRange _range = widget.initial?.dateRange ?? const DateRange();
   late final TextEditingController _institution;
+  late final _links = ContactLinksController()
+    ..load(widget.initial?.links ?? [], const {});
+  late final _educationLocation = TextEditingController(
+    text: widget.initial?.location ?? '',
+  );
   late final TextEditingController _qualification;
   late final TextEditingController _field;
   late final TextEditingController _grade;
@@ -2180,6 +2273,8 @@ class _EducationEntryDialogState extends State<_EducationEntryDialog> {
     _field.dispose();
     _grade.dispose();
     _description.dispose();
+    _links.dispose();
+    _educationLocation.dispose();
     super.dispose();
   }
 
@@ -2225,6 +2320,14 @@ class _EducationEntryDialogState extends State<_EducationEntryDialog> {
                 decoration: InputDecoration(labelText: context.tr('grade')),
               ),
               const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _educationLocation,
+                validator: (v) => context.validateText(v, max: 200),
+                decoration: InputDecoration(labelText: context.ui('Location')),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ContactLinksEditor(controller: _links, showDisplayNames: false),
+              const SizedBox(height: AppSpacing.md),
               DateRangeFields(
                 value: _range,
                 onChanged: (value) => _range = value,
@@ -2234,7 +2337,9 @@ class _EducationEntryDialogState extends State<_EducationEntryDialog> {
                 controller: _description,
                 validator: context.validateText,
                 maxLines: 2,
-                decoration: InputDecoration(labelText: context.tr('summary')),
+                decoration: InputDecoration(
+                  labelText: context.tr('entryDescription'),
+                ),
               ),
             ],
           ),
@@ -2256,6 +2361,8 @@ class _EducationEntryDialogState extends State<_EducationEntryDialog> {
               fieldOfStudy: _field.text.trim(),
               grade: _grade.text.trim(),
               description: _description.text.trim(),
+              links: _links.urls,
+              location: _educationLocation.text.trim(),
             );
             widget.onSave(entry);
           },

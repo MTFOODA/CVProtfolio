@@ -84,8 +84,10 @@ ExtractedDocument readPdfDocument(Uint8List bytes) {
       ExtractedLine(
         text: line,
         isBullet: _looksLikeBullet(line),
+        isBold: raw.isBold,
         tableCells: cells.length > 1 ? cells : const [],
         links: raw.links,
+        linkLabels: raw.linkLabels,
       ),
     );
   }
@@ -142,10 +144,12 @@ class _Font {
     required this.usable,
     this.widths = const {},
     this.defaultWidth = 500,
+    this.isBold = false,
   });
   final bool twoByte;
   final Map<int, String> toUnicode;
   final bool usable;
+  final bool isBold;
 
   /// Glyph advance widths in 1/1000 em, keyed by character code.
   final Map<int, double> widths;
@@ -160,8 +164,10 @@ class _Run {
     required this.y,
     required this.size,
     required this.width,
+    this.isBold = false,
   });
   final String text;
+  final bool isBold;
   final double x;
   final double y;
   final double size;
@@ -169,6 +175,7 @@ class _Run {
   /// Advance width of the run in device units, from the font's glyph widths.
   final double width;
   final List<String> links = [];
+  final Map<String, String> linkLabels = {};
 }
 
 class _PageLayout {
@@ -356,7 +363,10 @@ class _PdfStore {
           rect.length == 4 &&
           rect.every((n) => n is num)) {
         final link = utf8.decode(uri.data, allowMalformed: true);
-        if (link.startsWith('https://') || link.startsWith('http://')) {
+        if (link.startsWith('https://') ||
+            link.startsWith('http://') ||
+            link.startsWith('mailto:') ||
+            link.startsWith('tel:')) {
           final left = math.min(
             (rect[0] as num).toDouble(),
             (rect[2] as num).toDouble(),
@@ -383,6 +393,21 @@ class _PdfStore {
                     run.y <= top + 1,
               )
               .toList();
+          if (candidates.isEmpty) {
+            candidates.addAll(
+              runs.where(
+                (run) =>
+                    run.text.trim().isNotEmpty &&
+                    run.y >= bottom - run.size * .6 &&
+                    run.y <= top + run.size * .6 &&
+                    math.max(
+                          0,
+                          math.max(left - (run.x + run.width), run.x - right),
+                        ) <=
+                        run.size * 3,
+              ),
+            );
+          }
           if (candidates.isEmpty) continue;
           // Compare text centres rather than baselines: annotation rectangles
           // often cover the neighbouring line's descenders as well.
@@ -394,6 +419,18 @@ class _PdfStore {
           );
           final anchor = candidates.first;
           if (!anchor.links.contains(link)) anchor.links.add(link);
+          final labelRuns =
+              candidates
+                  .where((run) => (run.y - anchor.y).abs() <= anchor.size * .5)
+                  .toList()
+                ..sort((a, b) => a.x.compareTo(b.x));
+          final label = labelRuns
+              .map((run) => run.text)
+              .join()
+              .trim()
+              .replaceAll(RegExp(r'^\|+|\|+$'), '')
+              .trim();
+          if (label.isNotEmpty) anchor.linkLabels[link] = label;
         }
       }
     }
@@ -515,6 +552,7 @@ class _PdfStore {
             textY,
             state,
             emWidth,
+            font.isBold,
           );
         case 'Do':
           if (formDepth < maxPdfFormDepth && operands.isNotEmpty) {
@@ -569,7 +607,16 @@ class _PdfStore {
     if (operand is! _PdfBytes) return;
     final text = _decode(operand, font);
     if (!font.usable && operand.data.isNotEmpty) state.undecodableRuns++;
-    _addRun(text, size, matrix, x, y, state, _emWidth(operand, font));
+    _addRun(
+      text,
+      size,
+      matrix,
+      x,
+      y,
+      state,
+      _emWidth(operand, font),
+      font.isBold,
+    );
   }
 
   /// Advance width of [operand] in em, from the font's glyph widths.
@@ -596,6 +643,7 @@ class _PdfStore {
     double y,
     _PageState state,
     double emWidth,
+    bool isBold,
   ) {
     if (text.trim().isEmpty) return;
     final deviceX = matrix[0] * x + matrix[2] * y + matrix[4];
@@ -611,6 +659,7 @@ class _PdfStore {
         y: deviceY,
         size: math.max(1.0, size * factor),
         width: emWidth * size * factor,
+        isBold: isBold,
       ),
     );
   }
@@ -645,6 +694,10 @@ class _PdfStore {
   }
 
   _Font _buildFont(Map<String, Object?> dict) {
+    final bold = RegExp(
+      r'bold|black|semibold|demi',
+      caseSensitive: false,
+    ).hasMatch(_nameOf(dict['BaseFont']) ?? '');
     final subtype = _nameOf(dict['Subtype']);
     final toUnicodeStream = _streamOf(dict['ToUnicode']);
     final map = toUnicodeStream == null
@@ -657,6 +710,7 @@ class _PdfStore {
           : null;
       return _Font(
         twoByte: true,
+        isBold: bold,
         toUnicode: map ?? const {},
         usable: map != null && map.isNotEmpty && cidFont != null,
         widths: cidFont == null ? const {} : _cidWidths(cidFont),
@@ -665,6 +719,7 @@ class _PdfStore {
     }
     return _Font(
       twoByte: false,
+      isBold: bold,
       toUnicode: map ?? const {},
       usable: true,
       widths: _simpleWidths(dict),
@@ -945,6 +1000,8 @@ class _PdfStore {
           run.size,
           run.width > 0 ? run.width : logical.runes.length * run.size * 0.5,
           run.links,
+          run.linkLabels,
+          run.isBold,
         ),
       );
     }
@@ -1055,13 +1112,61 @@ class _PdfStore {
 
   List<ExtractedLine> _textOfLines(List<_Line> lines, double medianSize) {
     final out = <ExtractedLine>[];
-    for (final line in lines) {
+    for (var index = 0; index < lines.length; index++) {
+      final line = lines[index];
       final text = _lineText(line, medianSize);
       if (text.isNotEmpty) {
+        // A wrapped cell in a three-column list keeps its own column. Without
+        // this, the continuation becomes a separate skill (e.g. "Retrieval").
+        if (index > 0 && out.isNotEmpty && !text.contains('\t')) {
+          final previous = lines[index - 1];
+          final cells = out.last.text.split('\t');
+          if (cells.length >= 3 && previous.y - line.y <= medianSize * 1.5) {
+            final runs = [...previous.runs]..sort((a, b) => a.x.compareTo(b.x));
+            final starts = <double>[runs.first.x];
+            for (var i = 1; i < runs.length; i++) {
+              if (runs[i].x - (runs[i - 1].x + runs[i - 1].width) >
+                  1.8 * math.max(runs[i].size, runs[i - 1].size)) {
+                starts.add(runs[i].x);
+              }
+            }
+            final x = line.runs.map((run) => run.x).reduce(math.min);
+            final column = starts.indexWhere(
+              (start) => (start - x).abs() < medianSize,
+            );
+            if (starts.length == cells.length && column >= 0) {
+              cells[column] += ' $text';
+              final last = out.removeLast();
+              out.add(
+                ExtractedLine(
+                  text: cells.join('\t'),
+                  links: {
+                    ...last.links,
+                    ...line.runs.expand((run) => run.links),
+                  }.toList(),
+                  linkLabels: {
+                    ...last.linkLabels,
+                    for (final run in line.runs) ...run.linkLabels,
+                  },
+                  isBold: last.isBold,
+                ),
+              );
+              continue;
+            }
+          }
+        }
         out.add(
           ExtractedLine(
             text: text,
+            isBold: ([...line.runs]..sort((a, b) => a.x.compareTo(b.x)))
+                .firstWhere(
+                  (run) =>
+                      RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(run.text),
+                  orElse: () => line.runs.first,
+                )
+                .isBold,
             links: line.runs.expand((run) => run.links).toSet().toList(),
+            linkLabels: {for (final run in line.runs) ...run.linkLabels},
           ),
         );
       }
@@ -1105,12 +1210,23 @@ class _PdfStore {
 
 /// A run after logical recovery, with its estimated width.
 class _Placed {
-  const _Placed(this.text, this.x, this.y, this.size, this.width, this.links);
+  const _Placed(
+    this.text,
+    this.x,
+    this.y,
+    this.size,
+    this.width,
+    this.links,
+    this.linkLabels,
+    this.isBold,
+  );
   final String text;
   final double x;
   final double y;
   final double size;
   final List<String> links;
+  final bool isBold;
+  final Map<String, String> linkLabels;
   final double width;
 }
 

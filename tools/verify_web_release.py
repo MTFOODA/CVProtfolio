@@ -31,6 +31,9 @@ def main():
         ('/favicon.png', 'image/png'),
         ('/social-preview.png', 'image/png'),
         ('/assets/assets/branding/app_logo.png', 'image/png'),
+        ('/webgpu_bridge/manifest.json', 'json'),
+        ('/webgpu_bridge/llama_webgpu_bridge.js', 'javascript'),
+        ('/webgpu_bridge/llama_webgpu_core_st.wasm', 'application/wasm'),
     ]:
         request = Request(origin + route, headers={
             'User-Agent': 'CVPortfolio-Release-Verification/1.0',
@@ -50,8 +53,8 @@ def main():
         elif route == '/assets/assets/config/public_app_config.json':
             assert json.loads(data) == config, 'Hosted public configuration differs from this build'
             check['share_origin'] = json.loads(data)['SHARE_BASE_URL']
-        elif kind == 'image/png':
-            assert data == (local / route.lstrip('/')).read_bytes(), f'Stale branding asset: {route}'
+        elif kind == 'image/png' or route.startswith('/webgpu_bridge/'):
+            assert data == (local / route.lstrip('/')).read_bytes(), f'Stale static asset: {route}'
             check['sha256'] = hashlib.sha256(data).hexdigest()
         checks.append(check)
         print(f'PASS {route}: HTTP 200, {content_type}, {len(data)} bytes')

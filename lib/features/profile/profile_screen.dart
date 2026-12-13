@@ -1,5 +1,7 @@
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/form_validation.dart';
+import '../../core/widgets/phone_number_field.dart';
+import '../../core/utils/input_validation.dart';
 
 import 'package:flutter/material.dart';
 
@@ -112,7 +114,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       fullName: _fullName.text.trim(),
       professionalTitle: _title.text.trim(),
       email: _email.text.trim(),
-      phone: _phone.text.trim(),
+      phone: internationalPhone(_phone.text) ?? _phone.text.trim(),
+      additionalPhones: [
+        for (final phone in _existing?.details.additionalPhones ?? <String>[])
+          internationalPhone(phone) ?? phone,
+      ],
       location: _location.text.trim(),
       website: _website.text.trim(),
       summary: _summary.text.trim(),
@@ -211,11 +217,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       _email,
                       validator: context.validateEmail,
                     ),
-                    _field(
-                      context,
-                      'phone',
-                      _phone,
-                      validator: context.validatePhone,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: PhoneNumberField(controller: _phone),
                     ),
                     _field(
                       context,

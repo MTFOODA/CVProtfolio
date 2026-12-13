@@ -235,7 +235,7 @@ void main() {
     test('extracts header, summary and contact details', () {
       final plan = _plan(_englishCv, existing);
       expect(plan.importedDetails.email, 'mohamed@example.com');
-      expect(plan.importedDetails.phone, '+20 100 123 4567');
+      expect(plan.importedDetails.phone, '+201001234567');
       expect(plan.importedDetails.location, 'Cairo, Egypt');
       expect(plan.importedDetails.professionalTitle, 'Flutter Developer');
       expect(plan.importedDetails.summary, contains('Mobile engineer'));
@@ -312,8 +312,9 @@ void main() {
       final english = languages.firstWhere(
         (i) => i.title.startsWith('English'),
       );
-      expect((english.entry as LanguageEntry).proficiency, isNull);
-      expect(english.notes, contains(ImportNote.unknownLanguageLevel));
+      expect(english.title, 'English');
+      expect((english.entry as LanguageEntry).proficiency, 4);
+      expect(english.notes, isNot(contains(ImportNote.unknownLanguageLevel)));
 
       final certificate = plan.items.singleWhere(
         (i) => i.section == CvSectionKind.certificates,

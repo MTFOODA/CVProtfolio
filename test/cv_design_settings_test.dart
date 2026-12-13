@@ -225,7 +225,10 @@ void main() {
       expect(draft.value.typography.bodyFont, 'lora');
       expect(draft.value.typography.resolvedNameFont, 'lora');
       for (final label in ['Center', 'Grid', 'No Icons', 'Show Icons']) {
-        final target = find.text(label);
+        final target = find.descendant(
+          of: find.widgetWithText(DesignCard, 'Header'),
+          matching: find.text(label),
+        );
         await tester.ensureVisible(target);
         await tester.tap(target);
         await tester.pumpAndSettle();

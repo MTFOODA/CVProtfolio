@@ -31,6 +31,8 @@ migrate_working_dir/
 # Generated design previews and scratch files.
 /output/
 /tmp/
+# Recreated and checksum-verified by dart run llamadart:web_setup.
+/web/webgpu_bridge/
 
 # Flutter/Dart/Pub related
 **/doc/api/

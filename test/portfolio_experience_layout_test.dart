@@ -22,6 +22,82 @@ import 'package:cv_portfolio_maker/features/portfolio/portfolio_widgets.dart';
 import 'package:cv_portfolio_maker/features/portfolio/public_portfolio_view.dart';
 
 void main() {
+  testWidgets(
+    'each custom credential entry has an independent portfolio card',
+    (tester) async {
+      const profile = UserProfile(
+        id: 'owner',
+        customSections: [
+          CustomSection(
+            id: 'courses',
+            title: 'Courses',
+            category: CustomSectionCategory.courses,
+            entries: [
+              CustomEntry(
+                id: 'network',
+                title: 'Network Engineer Course',
+                issuer: 'Training Center',
+              ),
+              CustomEntry(
+                id: 'trainee',
+                title: 'Network Trainee',
+                issuer: 'Student Activity',
+              ),
+              CustomEntry(
+                id: 'design',
+                title: 'UI/UX Member',
+                issuer: 'Student Activity',
+              ),
+            ],
+          ),
+        ],
+      );
+      final resolved = ResolvedDocument.resolve(
+        document: const CvDocument(id: 'cv', ownerId: 'owner', title: 'CV'),
+        profile: profile,
+        defaultTitle: defaultTitleResolver('en'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PortfolioSectionsTab(
+              id: 'credentials',
+              sections: resolved.sections
+                  .where((s) => s.customEntries.isNotEmpty)
+                  .toList(),
+              ownerId: 'owner',
+              onOpen: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PortfolioCard), findsNWidgets(3));
+      for (final name in [
+        'Network Engineer Course',
+        'Network Trainee',
+        'UI/UX Member',
+      ]) {
+        final card = find.ancestor(
+          of: find.text(name),
+          matching: find.byType(PortfolioCard),
+        );
+        expect(card, findsOneWidget);
+        for (final other in [
+          'Network Engineer Course',
+          'Network Trainee',
+          'UI/UX Member',
+        ].where((e) => e != name)) {
+          expect(
+            find.descendant(of: card, matching: find.text(other)),
+            findsNothing,
+          );
+        }
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   setUpAll(() async {
     for (final entry in {
       'inter': 'Inter-Regular.ttf',

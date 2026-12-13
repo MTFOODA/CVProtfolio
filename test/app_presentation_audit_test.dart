@@ -746,7 +746,7 @@ void main() {
   );
 
   testWidgets(
-    'new CV starts empty, restores only its unfinished draft, and clears after Generate',
+    'new CV starts empty, restores its draft, and retains the saved CV after preview',
     (tester) async {
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -760,6 +760,9 @@ void main() {
           of: find.text(AppStrings.t('en', 'buildCv')),
           matching: find.byWidgetPredicate((widget) => widget is FilledButton),
         );
+        for (var i = 0; i < 15 && button.evaluate().isEmpty; i++) {
+          await _settle(tester);
+        }
         expect(button, findsOneWidget);
         await tester.ensureVisible(button);
         await _settle(tester);
@@ -849,7 +852,20 @@ void main() {
       );
       await tester.tap(find.byTooltip('Back'));
       await _settle(tester);
-      expect(nameField().controller!.text, isEmpty);
+      expect(find.text(AppStrings.t('en', 'generateCv')), findsOneWidget);
+      for (
+        var i = 0;
+        i < 8 &&
+            find
+                .widgetWithText(TextFormField, AppStrings.t('en', 'fullName'))
+                .evaluate()
+                .isEmpty;
+        i++
+      ) {
+        await tester.tap(find.text(AppStrings.t('en', 'back')));
+        await _settle(tester);
+      }
+      expect(nameField().controller!.text, 'Grace Hopper');
       await tester.tap(find.byTooltip(AppStrings.t('en', 'home')));
       await _settle(tester);
       // Editing an existing CV deliberately restores that CV's saved content.

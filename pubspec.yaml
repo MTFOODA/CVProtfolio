@@ -68,6 +68,7 @@ dependencies:
   share_plus: ^13.3.1
   local_auth: 3.0.2
   flutter_secure_storage: 11.2.0
+  llamadart: 0.28.0
 
 dev_dependencies:
   integration_test:
@@ -194,6 +195,16 @@ flutter:
 # it later only requires switching `ios` to true. Regenerate with:
 #   python tools/create_identity.py
 #   dart run flutter_launcher_icons
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: llama_cpp
+      llamadart_native_backends:
+        platforms:
+          android: [cpu]
+          windows: [cpu]
+          linux: [cpu]
+
 flutter_launcher_icons:
   android: true
   ios: false

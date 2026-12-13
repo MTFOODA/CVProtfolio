@@ -361,7 +361,7 @@ class PdfDocumentBuilder {
             child: pw.Text(
               style.text(summary),
               style: style.style(),
-              textAlign: style.bodyAlign,
+              textAlign: pw.TextAlign.justify,
             ),
           ),
         ],
@@ -455,26 +455,41 @@ class PdfDocumentBuilder {
     }
 
     final arrangement = style.presentation.resolvedContactArrangement;
-    pw.Widget row(List<ResolvedContact> values) => pw.Wrap(
-      alignment: center ? pw.WrapAlignment.center : pw.WrapAlignment.start,
-      spacing: 10,
-      runSpacing: 4,
-      children: [
-        for (final c in values)
-          item(
-            c,
-            (c.text().length * style.typography.bodyFontSize * .55 +
-                    (style.presentation.showContactIcons
-                        ? style.presentation.resolvedContactIconSize(
-                                style.typography.bodyFontSize,
-                              ) +
-                              8
-                        : 0))
-                .clamp(60.0, width)
-                .toDouble(),
+    double measuredWidth(pw.Context context, ResolvedContact contact) {
+      final text = style.text(contact.text(), rtlBase: false);
+      final size = style.typography.bodyFontSize;
+      final metrics = style.fonts.regular.getFont(context).stringMetrics(text);
+      final iconWidth = style.presentation.showContactIcons && !style.ats
+          ? style.presentation.resolvedContactIconSize(size) +
+                (style.presentation.contactIconStyle == 'plain' ? 0 : 4) +
+                4
+          : 0;
+      // Exact glyph advances plus a small rounding allowance keep the last
+      // character of email addresses and phone numbers on the same line.
+      return (metrics.maxWidth * size + iconWidth + 4)
+          .clamp(60.0, width)
+          .toDouble();
+    }
+
+    pw.Widget row(List<ResolvedContact> values, {bool grid = false}) =>
+        pw.LayoutBuilder(
+          builder: (context, constraints) => pw.Wrap(
+            alignment: center
+                ? pw.WrapAlignment.center
+                : pw.WrapAlignment.start,
+            spacing: grid ? 12 : 10,
+            runSpacing: 4,
+            children: [
+              for (final c in values)
+                item(
+                  c,
+                  grid && measuredWidth(context, c) <= (width - 12) / 2
+                      ? (width - 12) / 2
+                      : measuredWidth(context, c),
+                ),
+            ],
           ),
-      ],
-    );
+        );
     if (arrangement == 'compact' || arrangement == 'oneRow') {
       return row(contacts);
     }
@@ -489,13 +504,7 @@ class PdfDocumentBuilder {
         ],
       );
     }
-    if (arrangement == 'grid') {
-      return pw.Wrap(
-        spacing: 12,
-        runSpacing: 4,
-        children: [for (final c in contacts) item(c, (width - 12) / 2)],
-      );
-    }
+    if (arrangement == 'grid') return row(contacts, grid: true);
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [

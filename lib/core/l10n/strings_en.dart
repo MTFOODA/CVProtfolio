@@ -470,6 +470,7 @@ const Map<String, String> enStrings = {
 
   // Contact display labels.
   "contactDisplayName": "Display name (optional)",
+  "contactDisplayNameExample": "My portfolio",
   "contactDisplayNameHint": "This text appears as a clickable link in your CV.",
   "invalidContactUrl": "Enter a valid website URL.",
   "contactUrlRequired": "Enter the destination URL for this name.",
@@ -481,7 +482,8 @@ const Map<String, String> enStrings = {
   'invalidText': 'Remove unsupported control characters.',
   'invalidEmail': 'Enter a valid email address.',
   'invalidPhone':
-      'Enter the country code and phone number, e.g. +201012345678.',
+      'Enter a valid phone number, e.g. 01234567890 or +201234567890.',
+  'phoneCountryCodeHint': 'Egyptian mobile numbers get +20 automatically. Include the country code for other countries.',
   'draftSaveFailed': 'Could not save your draft. Your changes are still here. Please retry before leaving.',
   'invalidName':
       'Use letters, spaces, apostrophes, dots or hyphens for a name.',

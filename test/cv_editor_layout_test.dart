@@ -90,6 +90,65 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  test('skill columns paginate without leaving the heading behind or dropping items', () async {
+    final exporter = DocumentExporter(
+      fonts: GoogleFontSource(
+        assetBundle: DiskAssetBundle(),
+        arabicCandidates: const [],
+      ),
+    );
+    final profile = UserProfile(
+      id: 'owner',
+      details: ProfileDetails(
+        fullName: 'Alex Morgan',
+        summary: List.filled(
+          8,
+          'Builds reliable applications with clear architecture and dependable operations.',
+        ).join(' '),
+      ),
+      skills: [
+        for (var i = 0; i < 90; i++)
+          SkillEntry(
+            id: 'skill-$i',
+            name: 'Skill ${i.toString().padLeft(2, '0')} networking technology',
+          ),
+      ],
+    );
+    const document = CvDocument(
+      id: 'pagination',
+      ownerId: 'owner',
+      title: 'CV',
+      design: DocumentDesign(
+        sections: [
+          SectionConfig(id: 'profile', kind: SectionKind.profile),
+          SectionConfig(id: 'skills', kind: SectionKind.skills),
+        ],
+        presentation: PresentationConfig(
+          skillsStyle: 'columns',
+          skillsColumns: 3,
+        ),
+      ),
+    );
+    final pdf = await exporter.export(
+      document: document,
+      profile: profile,
+      mode: ExportMode.designed,
+      languageCode: 'en',
+    );
+    final pages = extractPdfPageTexts(pdf.bytes)
+        .map((text) => text.replaceAll(RegExp(r'\s+'), ' '))
+        .toList();
+    expect(pages.length, greaterThan(1));
+    final headingPage = pages.indexWhere((text) => text.contains('Skills'));
+    expect(pages[headingPage], contains('Skill 00 networking technology'));
+    final text = pages.join(' ');
+    for (var i = 0; i < 90; i++) {
+      expect(
+        text,
+        contains('Skill ${i.toString().padLeft(2, '0')} networking technology'),
+      );
+    }
+  });
   testWidgets(
     'skills fill two or three vertical columns and groups use one comma paragraph',
     (tester) async {

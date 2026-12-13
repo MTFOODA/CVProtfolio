@@ -82,6 +82,7 @@ class DocumentView extends StatelessWidget {
             SizedBox(height: spacing.itemSpacing),
             Text(
               resolved.summary,
+              textAlign: TextAlign.justify,
               style: bodyStyle.copyWith(height: typography.bodyLineHeight),
             ),
             SizedBox(height: spacing.sectionSpacing),
@@ -364,6 +365,30 @@ class _ContactBlock extends StatelessWidget {
           ? constraints.maxWidth
           : 260.0;
       final center = presentation.headerStyle == 'center';
+      double naturalWidth(ResolvedContact contact) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: contact.text(),
+            style: DefaultTextStyle.of(context).style.merge(textStyle),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final textWidth = painter.width;
+        painter.dispose();
+        return (textWidth +
+                (presentation.showContactIcons
+                    ? presentation.resolvedContactIconSize(
+                            textStyle.fontSize ?? 12,
+                          ) +
+                          (presentation.contactIconStyle == 'plain' ? 0 : 4) +
+                          4
+                    : 0) +
+                2)
+            .clamp(0.0, width)
+            .toDouble();
+      }
+
       Widget item(ResolvedContact c) {
         final content = Row(
           mainAxisSize: MainAxisSize.min,
@@ -446,7 +471,11 @@ class _ContactBlock extends StatelessWidget {
           children: [
             for (final c in contacts)
               SizedBox(
-                width: width < 220 ? width : (width - 12) / 2,
+                width: width < 220
+                    ? width
+                    : naturalWidth(c) > (width - 12) / 2
+                    ? naturalWidth(c)
+                    : (width - 12) / 2,
                 child: item(c),
               ),
           ],
@@ -661,6 +690,7 @@ class _DocumentSection extends StatelessWidget {
   }
 
   Widget _experience(BuildContext c, ExperienceEntry e) => _Entry(
+    titleLinks: entryHeadingLinks(e.links),
     metadataColor: Color(colors.secondary),
     title: e.position ?? '',
     organization: e.company ?? '',
@@ -674,9 +704,10 @@ class _DocumentSection extends StatelessWidget {
   );
 
   Widget _education(BuildContext c, EducationEntry e) => _Entry(
+    titleLinks: entryHeadingLinks(e.links),
     metadataColor: Color(colors.secondary),
     title: _join([e.qualification, e.fieldOfStudy]),
-    meta: e.dateRange.format(),
+    meta: _join([e.dateRange.format(), e.location]),
     organization: e.institution ?? '',
     lines: [
       if (e.grade != null && e.grade!.isNotEmpty) e.grade!,
@@ -690,6 +721,7 @@ class _DocumentSection extends StatelessWidget {
   );
 
   Widget _certificate(BuildContext c, CertificateEntry e) => _Entry(
+    titleLinks: entryHeadingLinks([e.credentialUrl ?? '']),
     metadataColor: Color(colors.secondary),
     title: e.name,
     meta: _join([e.issuer, e.dateRange.format()]),
@@ -701,6 +733,7 @@ class _DocumentSection extends StatelessWidget {
   );
 
   Widget _course(BuildContext c, CourseEntry e) => _Entry(
+    titleLinks: entryHeadingLinks([e.credentialUrl ?? '']),
     metadataColor: Color(colors.secondary),
     title: e.name ?? '',
     meta: _join([e.institution, e.dateRange.format()]),
@@ -738,6 +771,7 @@ class _DocumentSection extends StatelessWidget {
   );
 
   Widget _publication(BuildContext c, PublicationEntry e) => _Entry(
+    titleLinks: entryHeadingLinks([e.credentialUrl ?? '']),
     metadataColor: Color(colors.secondary),
     title: e.title ?? '',
     meta: _join([e.venue, e.dateRange.format()]),
@@ -765,11 +799,9 @@ class _DocumentSection extends StatelessWidget {
     children: [
       _Entry(
         title: e.title,
+        titleLinks: entryHeadingLinks([e.url ?? '']),
         meta: e.formatMetadata(languageCode: c.languageCode),
-        lines: [
-          if ((e.url ?? '').isNotEmpty) e.url!,
-          if ((e.content ?? '').isNotEmpty) e.content!,
-        ],
+        lines: [if ((e.content ?? '').isNotEmpty) e.content!],
         bodyStyle: bodyStyle,
         accent: Color(colors.accent),
         spacing: spacing,
@@ -979,13 +1011,16 @@ class _EntryHeading extends StatelessWidget {
       fontSize: typography.resolvedDateFontSize,
       color: metadataColor,
     );
-    final heading = links.isEmpty
+    final visibleLinks = presentation.showEntryLinkIcons
+        ? links
+        : <ProjectHeadingLink>[];
+    final heading = visibleLinks.isEmpty
         ? Text(content.title, style: titleStyle)
         : Text.rich(
             TextSpan(
               text: content.title,
               children: [
-                for (final link in links) ...[
+                for (final link in visibleLinks) ...[
                   const TextSpan(text: '\u00a0'),
                   WidgetSpan(
                     alignment: PlaceholderAlignment.baseline,

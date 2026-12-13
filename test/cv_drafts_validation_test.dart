@@ -56,7 +56,21 @@ void main() {
       }
       expect(internationalPhone('+20 (101) 234-5678'), '+201012345678');
       expect(internationalPhone('٠٠٢٠١٠١٢٣٤٥٦٧٨'), '+201012345678');
-      expect(InputValidation.phone('01012345678'), 'invalidPhone');
+      expect(InputValidation.phone('01012345678'), isNull);
+      expect(internationalPhone('01207910397'), '+201207910397');
+      expect(internationalPhone('٠١٢٠٧٩١٠٣٩٧'), '+201207910397');
+      expect(internationalPhone('012 0791-0397'), '+201207910397');
+      expect(internationalPhone('201207910397'), '+201207910397');
+      expect(internationalPhone('+44 20 7946 0000'), '+442079460000');
+      expect(internationalPhone('00442079460000'), '+442079460000');
+      for (final value in [
+        '01234',
+        '012079103970',
+        'phone 01207910397',
+        '++201207910397',
+      ]) {
+        expect(InputValidation.phone(value), 'invalidPhone', reason: value);
+      }
       expect(InputValidation.phone('+201012345678'), isNull);
       expect(contactWebUrl('github.com/mtfooda'), 'https://github.com/mtfooda');
       for (final link in [

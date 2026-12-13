@@ -108,7 +108,7 @@ List<DocumentLine> flattenDocument(
   final summary = resolved.summary.trim();
   if (summary.isNotEmpty) {
     lines.add(DocumentLine(resolved.summaryTitle, isHeading: true, level: 1));
-    lines.add(DocumentLine(summary, level: 3));
+    lines.add(DocumentLine(summary, level: 3, role: 'profileSummary'));
   }
 
   for (final section in resolved.sections) {
@@ -153,14 +153,26 @@ void _appendSection(
   String languageCode,
   PresentationConfig presentation,
 ) {
-  void entryHeading(String title, String metadata, {String organization = ''}) {
+  void entryHeading(
+    String title,
+    String metadata, {
+    String organization = '',
+    List<ProjectHeadingLink> links = const [],
+  }) {
     final content = EntryHeadingContent.resolve(
       title: title,
       metadata: metadata,
       organization: organization,
       presentation: presentation,
     );
-    lines.add(DocumentLine(content.title, isHeading: true, level: 2));
+    lines.add(
+      DocumentLine(
+        content.title,
+        isHeading: true,
+        level: 2,
+        inlineLinks: presentation.showEntryLinkIcons ? links : const [],
+      ),
+    );
     if (content.metadata.isNotEmpty) {
       lines.add(DocumentLine(content.metadata, level: 3, role: 'entryMeta'));
     }
@@ -178,6 +190,7 @@ void _appendSection(
           e.position ?? '',
           joinParts([e.dateRange.format(), e.location, e.employmentType]),
           organization: e.company ?? '',
+          links: entryHeadingLinks(e.links),
         );
         for (final d in e.resolvedDescriptions) {
           if (d.text.trim().isNotEmpty) {
@@ -199,8 +212,9 @@ void _appendSection(
       for (final e in section.education) {
         entryHeading(
           joinParts([e.qualification, e.fieldOfStudy]),
-          e.dateRange.format(),
+          joinParts([e.dateRange.format(), e.location]),
           organization: e.institution ?? '',
+          links: entryHeadingLinks(e.links),
         );
         if (e.grade != null && e.grade!.trim().isNotEmpty) {
           lines.add(DocumentLine(e.grade!.trim(), level: 3));
@@ -248,14 +262,20 @@ void _appendSection(
 
     case SectionKind.certificates:
       for (final c in section.certificates) {
-        lines.add(DocumentLine(joinParts([c.name, c.issuer]), level: 2));
-        lines.add(DocumentLine(c.dateRange.format(), level: 3));
+        entryHeading(
+          joinParts([c.name, c.issuer]),
+          c.dateRange.format(),
+          links: entryHeadingLinks([c.credentialUrl ?? '']),
+        );
       }
 
     case SectionKind.courses:
       for (final c in section.courses) {
-        lines.add(DocumentLine(joinParts([c.name, c.institution]), level: 2));
-        lines.add(DocumentLine(c.dateRange.format(), level: 3));
+        entryHeading(
+          joinParts([c.name, c.institution]),
+          c.dateRange.format(),
+          links: entryHeadingLinks([c.credentialUrl ?? '']),
+        );
       }
 
     case SectionKind.awards:
@@ -280,18 +300,10 @@ void _appendSection(
 
     case SectionKind.publications:
       for (final p in section.publications) {
-        lines.add(DocumentLine(p.title ?? '', level: 2));
-        if (!p.dateRange.isEmpty) {
-          lines.add(
-            DocumentLine(
-              p.dateRange.format(languageCode: languageCode),
-              level: 3,
-              role: 'entryMeta',
-            ),
-          );
-        }
-        lines.add(
-          DocumentLine(joinParts([p.venue, p.dateRange.format()]), level: 3),
+        entryHeading(
+          p.title ?? '',
+          joinParts([p.venue, p.dateRange.format()]),
+          links: entryHeadingLinks([p.credentialUrl ?? '']),
         );
       }
 
@@ -310,7 +322,9 @@ void _appendSection(
           DocumentLine(
             p.title ?? '',
             level: 2,
-            inlineLinks: projectHeadingLinks(p),
+            inlineLinks: presentation.showEntryLinkIcons
+                ? projectHeadingLinks(p)
+                : const [],
           ),
         );
         if (!p.dateRange.isEmpty) {
@@ -346,7 +360,15 @@ void _appendSection(
 
     case SectionKind.custom:
       for (final e in section.customEntries) {
-        lines.add(DocumentLine(e.title, level: 2));
+        lines.add(
+          DocumentLine(
+            e.title,
+            level: 2,
+            inlineLinks: presentation.showEntryLinkIcons
+                ? entryHeadingLinks([e.url ?? ''])
+                : const [],
+          ),
+        );
         if (e.formatMetadata(languageCode: languageCode).isNotEmpty) {
           lines.add(
             DocumentLine(
@@ -355,9 +377,6 @@ void _appendSection(
               role: 'entryMeta',
             ),
           );
-        }
-        if ((e.url ?? '').isNotEmpty) {
-          lines.add(DocumentLine(e.url!, level: 3, url: e.url));
         }
         if ((e.imageUrl ?? '').isNotEmpty) {
           lines.add(
@@ -378,10 +397,12 @@ void _appendSection(
 
 /// The flattened document as a single block of text.
 String plainText(ResolvedDocument resolved, {String languageCode = 'en'}) =>
-    flattenDocument(
-      resolved,
-      languageCode: languageCode,
-    ).where((l) => l.role != 'customImage').map((l) => l.text).join('\n');
+    flattenDocument(resolved, languageCode: languageCode)
+        .where((l) => l.role != 'customImage')
+        .map(
+          (l) => [l.text, ...l.inlineLinks.map((link) => link.url)].join(' '),
+        )
+        .join('\n');
 
 /// `true` when the document contains Arabic text that needs a shaping font.
 bool documentNeedsArabicFont(

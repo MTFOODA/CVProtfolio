@@ -57,8 +57,10 @@ class ExtractedLine {
     required this.text,
     this.isHeadingStyle = false,
     this.isBullet = false,
+    this.isBold = false,
     this.tableCells = const <String>[],
     this.links = const <String>[],
+    this.linkLabels = const <String, String>{},
   });
 
   final String text;
@@ -70,11 +72,15 @@ class ExtractedLine {
   /// True when the line is a list item.
   final bool isBullet;
 
+  /// The first text in the line is emphasized, useful for record boundaries.
+  final bool isBold;
+
   /// Cell values when the line came from a table row. Empty otherwise.
   final List<String> tableCells;
 
   /// Hyperlinks anchored to this line, never document-wide contact links.
   final List<String> links;
+  final Map<String, String> linkLabels;
 }
 
 /// Plain text extracted from a document, preserving line order. Blank lines

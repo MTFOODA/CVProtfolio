@@ -464,6 +464,7 @@ const Map<String, String> arStrings = {
 
   // Contact display labels.
   "contactDisplayName": "\u0627\u0633\u0645 \u0627\u0644\u0639\u0631\u0636 (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)",
+  "contactDisplayNameExample": "معرض أعمالي",
   "contactDisplayNameHint": "\u064a\u0638\u0647\u0631 \u0647\u0630\u0627 \u0627\u0644\u0646\u0635 \u0643\u0631\u0627\u0628\u0637 \u0642\u0627\u0628\u0644 \u0644\u0644\u0636\u063a\u0637 \u0641\u064a \u0627\u0644\u0633\u064a\u0631\u0629 \u0627\u0644\u0630\u0627\u062a\u064a\u0629.",
   "invalidContactUrl": "\u0623\u062f\u062e\u0644 \u0631\u0627\u0628\u0637 \u0645\u0648\u0642\u0639 \u0635\u062d\u064a\u062d.",
   "contactUrlRequired": "\u0623\u062f\u062e\u0644 \u0627\u0644\u0631\u0627\u0628\u0637 \u0627\u0644\u062e\u0627\u0635 \u0628\u0647\u0630\u0627 \u0627\u0644\u0627\u0633\u0645.",
@@ -475,7 +476,8 @@ const Map<String, String> arStrings = {
   'inputTooLong': 'القيمة طويلة جدًا. اختصرها من فضلك.',
   'invalidText': 'احذف رموز التحكم غير المدعومة.',
   'invalidEmail': 'أدخل عنوان بريد إلكتروني صحيحًا.',
-  'invalidPhone': 'أدخل كود الدولة ورقم الهاتف، مثل ‎+201012345678.',
+  'invalidPhone': 'أدخل رقم هاتف صحيحًا، مثل 01234567890 أو ‎+201234567890.',
+  'phoneCountryCodeHint': 'يُضاف كود مصر ‎+20 تلقائيًا لأرقام المحمول المحلية. للأرقام الأخرى اكتب كود الدولة.',
   'draftSaveFailed':
       'تعذر حفظ المسودة. تعديلاتك ما زالت موجودة؛ أعد المحاولة قبل المغادرة.',
   'invalidName':

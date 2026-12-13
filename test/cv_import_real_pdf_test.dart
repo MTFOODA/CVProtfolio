@@ -6,6 +6,71 @@ import 'package:cv_portfolio_maker/core/import/cv_text_parser.dart';
 import 'package:cv_portfolio_maker/core/import/cv_import_mapper.dart';
 
 void main() {
+  test('newer local PDF keeps features, empty projects, labels and personal status in place', () {
+    final path = Platform.environment['CV_IMPORT_FIXTURE'];
+    if (path == null) {
+      markTestSkipped('Set CV_IMPORT_FIXTURE to the newer local source PDF');
+      return;
+    }
+    final file = File(path);
+    final profile = buildNewCvImportDraft(
+      parseCvText(readImportDocument(file.path, file.readAsBytesSync())),
+      userId: 'fixture',
+      notesSectionTitle: 'Imported notes',
+    );
+    expect(profile.details.fullName, 'Mohamed Tarek Fooda');
+    expect(profile.details.professionalTitle, 'Mobile Application Developer');
+    expect(profile.details.summary, isNot(contains('\n')));
+    expect(profile.details.summary, contains('high availability'));
+    expect(profile.details.militaryStatus, 'Exempt');
+    expect(
+      profile.details.linkLabels.values,
+      containsAll(['MTFOODA', 'mohamed-fooda', 'Portfolio']),
+    );
+    expect(profile.customSections, isEmpty);
+    expect(profile.experiences.single.company, 'Faisal Islamic Bank');
+    expect(profile.experiences.single.location, 'Giza');
+    expect(
+      profile.experiences.single.links.single,
+      contains('faisalbank.com.eg'),
+    );
+    expect(
+      profile.experiences.single.descriptions.join(' '),
+      isNot(contains('https://')),
+    );
+    final degree = profile.education.singleWhere(
+      (e) => e.qualification!.startsWith('Bachelor'),
+    );
+    expect(degree.institution, 'Ain Shams University');
+    expect(degree.location, 'Cairo, Egypt');
+    expect(degree.fieldOfStudy, 'Computer Systems');
+    expect(degree.grade, 'Good');
+    expect(degree.description, isNot(contains('Grade')));
+    expect(
+      profile.education
+          .singleWhere((e) => e.qualification == 'Flutter Diploma')
+          .links,
+      hasLength(1),
+    );
+    expect(profile.projects, hasLength(9));
+    final movie = profile.projects.singleWhere(
+      (p) => p.title == 'Netflix-Style Movie App',
+    );
+    expect(movie.resolvedDescriptions, hasLength(5));
+    expect(
+      movie.resolvedDescriptions.map((d) => d.text).join(' '),
+      contains('TMDB API'),
+    );
+    final emptyProject = profile.projects.singleWhere(
+      (p) => p.title == 'E-commerce UI-Only',
+    );
+    expect(emptyProject.demoUrl, contains('drive.google.com'));
+    expect(emptyProject.summary, isNull);
+    expect(profile.skills, hasLength(21));
+    expect(profile.skills.last.name, 'Log, Journal & Traces Retrieval');
+    expect(profile.languages, hasLength(2));
+  });
+
   test('regression: original three-page CV keeps record boundaries and table cells', () {
     final file = File('Mohamed Tarek Fooda Full.pdf');
     if (!file.existsSync()) {
@@ -28,11 +93,10 @@ void main() {
     expect(profile.experiences.single.company, 'Faisal Islamic Bank');
     expect(profile.experiences.single.dateRange.startIso, '2025-04-01');
     expect(profile.experiences.single.dateRange.isCurrent, isTrue);
-    expect(profile.experiences.single.descriptions, hasLength(9));
-    expect(
-      profile.experiences.single.descriptions.last,
+    expect(profile.experiences.single.descriptions, hasLength(8));
+    expect(profile.experiences.single.links, [
       'https://www.faisalbank.com.eg/',
-    );
+    ]);
     expect(profile.details.links, hasLength(3));
     expect(
       profile.details.links.any(
@@ -92,7 +156,7 @@ void main() {
       contains('drive.google.com'),
     );
     expect(
-      profile.education.first.description,
+      profile.education.first.links.single,
       contains('1XAwBBAhUf7kmsXwSg_1B_6sQBS1TtTEV'),
     );
     expect(

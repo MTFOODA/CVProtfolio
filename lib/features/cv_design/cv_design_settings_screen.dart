@@ -14,6 +14,7 @@ import '../../core/domain/profile_models.dart';
 import '../../core/render/document_view.dart';
 import '../../core/render/resolved_document.dart';
 import '../../core/render/section_titles.dart';
+import '../../core/widgets/cv_preview_zoom.dart';
 import 'design_controls.dart';
 
 class CvDesignSettingsScreen extends StatefulWidget {
@@ -327,16 +328,14 @@ class _Preview extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.only(bottom: 12),
               child: UiText(
-                'Live preview · pinch to zoom; exports paginate automatically',
+                'Live preview · Ctrl + scroll to zoom; pinch on touchscreens',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12),
               ),
             ),
             SizedBox(
               width: constraints.maxWidth - 24,
-              child: InteractiveViewer(
-                minScale: 1,
-                maxScale: 4,
+              child: CvPreviewZoom(
                 child: FittedBox(
                   fit: BoxFit.contain,
                   alignment: Alignment.topCenter,

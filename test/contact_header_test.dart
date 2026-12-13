@@ -20,6 +20,7 @@ import 'package:cv_portfolio_maker/core/widgets/contact_link_fields.dart';
 import 'package:cv_portfolio_maker/data/local/local_repositories.dart';
 import 'package:cv_portfolio_maker/data/local/local_store.dart';
 import 'package:cv_portfolio_maker/features/cv_design/cv_design_settings_screen.dart';
+import 'package:cv_portfolio_maker/features/cv_design/design_controls.dart';
 
 import 'support/arabic_font.dart';
 import 'support/pdf_text.dart';
@@ -285,8 +286,12 @@ void main() {
       await tester.tap(find.text('dev-name'));
       await tester.pumpAndSettle();
       expect(launched, [github]);
-      await tester.ensureVisible(find.text('No Icons'));
-      await tester.tap(find.text('No Icons'));
+      final noContactIcons = find.descendant(
+        of: find.widgetWithText(DesignCard, 'Header'),
+        matching: find.text('No Icons'),
+      );
+      await tester.ensureVisible(noContactIcons);
+      await tester.tap(noContactIcons);
       await tester.pumpAndSettle();
       expect(find.byType(ContactDetailIcon), findsNothing);
       tester.view.physicalSize = const Size(320, 640);

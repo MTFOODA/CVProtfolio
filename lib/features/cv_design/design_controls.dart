@@ -26,6 +26,25 @@ class CvDesignControls extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DesignCard(
+          title: 'CV Icons',
+          children: [
+            const DesignLabel('Section Icons'),
+            DesignChoices<bool>(
+              value: p.showSectionIcons,
+              options: const {true: 'Show Icons', false: 'No Icons'},
+              onChanged: (value) =>
+                  presentation(p.copyWith(showSectionIcons: value)),
+            ),
+            const DesignLabel('Entry Link Icons'),
+            DesignChoices<bool>(
+              value: p.showEntryLinkIcons,
+              options: const {true: 'Show Icons', false: 'No Icons'},
+              onChanged: (value) =>
+                  presentation(p.copyWith(showEntryLinkIcons: value)),
+            ),
+          ],
+        ),
+        DesignCard(
           title: 'Date & Location Position',
           children: [
             DesignChoices<String>(

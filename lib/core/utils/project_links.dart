@@ -38,3 +38,9 @@ List<ProjectHeadingLink> projectHeadingLinks(ProjectEntry project) {
           ),
   ];
 }
+
+/// Imported education and employment links use the same compact title actions.
+List<ProjectHeadingLink> entryHeadingLinks(List<String> urls) => [
+  for (final url in urls.map(contactWebUrl).whereType<String>().toSet())
+    ProjectHeadingLink('Website', url, 0xe894),
+];

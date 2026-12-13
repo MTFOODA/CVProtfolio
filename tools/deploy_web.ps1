@@ -2,6 +2,10 @@ param([string]$ShareBaseUrl = '')
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
+    & flutter pub get
+    if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
+    & dart run llamadart:web_setup
+    if ($LASTEXITCODE -ne 0) { throw 'Local AI browser runtime setup failed.' }
     $buildArguments = @('build', 'web', '--release', '--no-wasm-dry-run')
     if ($ShareBaseUrl) {
         $parsed = [Uri]$ShareBaseUrl
@@ -12,7 +16,7 @@ try {
     }
     & flutter @buildArguments
     if ($LASTEXITCODE -ne 0) { throw 'Flutter web build failed.' }
-    & npx.cmd --yes --node-options=--dns-result-order=ipv4first wrangler deploy --keep-vars
+    & npx.cmd --yes '--node-options=--dns-result-order=ipv4first --no-network-family-autoselection' wrangler deploy --keep-vars
     if ($LASTEXITCODE -ne 0) { throw 'Cloudflare deployment failed.' }
 } finally {
     Pop-Location

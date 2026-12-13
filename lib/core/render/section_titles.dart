@@ -65,6 +65,7 @@ String proficiencyLabel(int? level, {String languageCode = 'en'}) {
 
 /// Icons used for contact labels in rendered documents.
 const Map<String, int> contactIconCodes = {
+  'Military service': 0xe32a,
   'Email': 0xe0e1, // Icons.mail_outline
   'Phone': 0xe0cd, // Icons.phone_outlined
   'Location': 0xe55f, // Icons.place_outlined

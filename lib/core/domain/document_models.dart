@@ -465,6 +465,7 @@ class PresentationConfig {
     this.showContactIcons = true,
     this.contactInline = false,
     this.showSectionIcons = true,
+    this.showEntryLinkIcons = true,
     this.headerStyle = 'split',
     this.contactArrangement,
     this.contactIconStyle = 'plain',
@@ -491,6 +492,7 @@ class PresentationConfig {
   /// `true` stacks contact details, `false` separates with bullets.
   final bool contactInline;
   final bool showSectionIcons;
+  final bool showEntryLinkIcons;
 
   /// Header style: `left`, `center` or `split`.
   final String headerStyle;
@@ -529,6 +531,7 @@ class PresentationConfig {
     bool? showContactIcons,
     bool? contactInline,
     bool? showSectionIcons,
+    bool? showEntryLinkIcons,
     String? headerStyle,
     String? contactArrangement,
     String? contactIconStyle,
@@ -550,6 +553,7 @@ class PresentationConfig {
     showContactIcons: showContactIcons ?? this.showContactIcons,
     contactInline: contactInline ?? this.contactInline,
     showSectionIcons: showSectionIcons ?? this.showSectionIcons,
+    showEntryLinkIcons: showEntryLinkIcons ?? this.showEntryLinkIcons,
     headerStyle: headerStyle ?? this.headerStyle,
     contactArrangement: contactArrangement ?? this.contactArrangement,
     contactIconStyle: contactIconStyle ?? this.contactIconStyle,
@@ -576,6 +580,7 @@ class PresentationConfig {
     showContactIcons: json['showContactIcons'] as bool? ?? true,
     contactInline: json['contactInline'] as bool? ?? false,
     showSectionIcons: json['showSectionIcons'] as bool? ?? true,
+    showEntryLinkIcons: json['showEntryLinkIcons'] as bool? ?? true,
     headerStyle: '${json['headerStyle'] ?? 'split'}',
     contactArrangement: json['contactArrangement'] as String?,
     contactIconStyle: '${json['contactIconStyle'] ?? 'plain'}',
@@ -620,6 +625,7 @@ class PresentationConfig {
     'showContactIcons': showContactIcons,
     'contactInline': contactInline,
     'showSectionIcons': showSectionIcons,
+    'showEntryLinkIcons': showEntryLinkIcons,
     'headerStyle': headerStyle,
     'contactArrangement': contactArrangement,
     'contactIconStyle': contactIconStyle,

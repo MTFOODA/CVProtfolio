@@ -42,6 +42,9 @@ class ParsedHeader {
     this.location,
     this.website,
     this.links = const <ParsedField>[],
+    this.linkLabels = const <String, String>{},
+    this.militaryStatus,
+    this.additionalPhones = const [],
     this.unmatchedLines = const <String>[],
   });
 
@@ -52,6 +55,9 @@ class ParsedHeader {
   final ParsedField? location;
   final ParsedField? website;
   final List<ParsedField> links;
+  final Map<String, String> linkLabels;
+  final ParsedField? militaryStatus;
+  final List<String> additionalPhones;
 
   /// Header lines that did not match any field. Preserved for review.
   final List<String> unmatchedLines;
@@ -66,6 +72,7 @@ class ParsedEntry {
     this.dates,
     this.location,
     this.links = const [],
+    this.groupTitle,
     required this.confidence,
   });
 
@@ -75,6 +82,7 @@ class ParsedEntry {
   final DateSpan? dates;
   final String? location;
   final List<String> links;
+  final String? groupTitle;
   final ImportConfidence confidence;
 
   String get firstLine => headerLines.isEmpty ? '' : headerLines.first;
@@ -170,6 +178,8 @@ const Map<CvSectionKind, List<String>> _headings = {
   ],
   CvSectionKind.skills: [
     'skills',
+    'soft skills',
+    'personal skills',
     'technical skills',
     'core skills',
     'key skills',
@@ -181,6 +191,7 @@ const Map<CvSectionKind, List<String>> _headings = {
     'مهارات',
   ],
   CvSectionKind.languages: [
+    'language',
     'languages',
     'language skills',
     'اللغات',
@@ -451,6 +462,7 @@ bool _isContextualHeading(List<ExtractedLine> lines, int index) {
 ParsedCv parseCvText(ExtractedDocument document) {
   final headerLines = <String>[];
   final headerLinks = <String>[];
+  final headerLinkLabels = <String, String>{};
   final raw = <_RawSection>[];
   _RawSection? current;
   var sawKnownHeading = false;
@@ -467,7 +479,23 @@ ParsedCv parseCvText(ExtractedDocument document) {
     final known = isBullet ? null : _knownHeading(text);
     final knownCustom =
         !isBullet && known == null && _isKnownCustomHeading(text);
+    final entryDetailHeading =
+        current?.kind == CvSectionKind.skills &&
+            known == null &&
+            !knownCustom ||
+        current != null &&
+            {
+              CvSectionKind.projects,
+              CvSectionKind.experience,
+              CvSectionKind.education,
+            }.contains(current.kind) &&
+            current.lines.any((line) => line.text.trim().isNotEmpty) &&
+            RegExp(
+              r'^(?:(?:key|core|main)\s+)?(?:features(?:\s+include)?|responsibilities|technologies(?:\s*(?:&|and)\s*tools)?|tools|highlights)\s*:$',
+              caseSensitive: false,
+            ).hasMatch(text);
     final headingLike =
+        !entryDetailHeading &&
         !isBullet &&
         (known != null ||
             knownCustom ||
@@ -491,12 +519,13 @@ ParsedCv parseCvText(ExtractedDocument document) {
     if (current == null) {
       headerLines.addAll(line.tableCells.isNotEmpty ? line.tableCells : [text]);
       headerLinks.addAll(line.links);
+      headerLinkLabels.addAll(line.linkLabels);
     } else {
       current.lines.add(line);
     }
   }
 
-  final header = _parseHeader(headerLines, headerLinks);
+  final header = _parseHeader(headerLines, headerLinks, headerLinkLabels);
   final sections = <ParsedSection>[];
   for (final section in raw) {
     sections.add(_buildSection(section));
@@ -554,13 +583,19 @@ bool _isColonHeading(String text) {
   return text.split(RegExp(r'\s+')).length <= 4;
 }
 
-ParsedHeader _parseHeader(List<String> lines, List<String> documentLinks) {
+ParsedHeader _parseHeader(
+  List<String> lines,
+  List<String> documentLinks,
+  Map<String, String> linkLabels,
+) {
   ParsedField? name;
   ParsedField? title;
   ParsedField? email;
   ParsedField? phone;
   ParsedField? location;
   ParsedField? website;
+  ParsedField? militaryStatus;
+  final additionalPhones = <String>[];
   final links = <ParsedField>[];
   final unmatched = <String>[];
   var positional = 0;
@@ -572,7 +607,28 @@ ParsedHeader _parseHeader(List<String> lines, List<String> documentLinks) {
     }
   }
 
-  for (final line in lines) {
+  String contactLabelKey(String value) =>
+      normalizeForMatch(value)
+          .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
+  final contactLabels = linkLabels.values
+      .map(contactLabelKey)
+      .where((s) => s.isNotEmpty)
+      .toSet();
+  for (final raw in lines) {
+    final line = raw
+        .split('|')
+        .where((part) => !contactLabels.contains(contactLabelKey(part)))
+        .join(' | ')
+        .trim();
+    if (line.isEmpty) continue;
+    final military = RegExp(
+      r'^(?:(?:military(?: service)?(?: status)?)\s*:\s*)?(exempt(?:ed)?|completed|deferred|not served)$',
+      caseSensitive: false,
+    ).firstMatch(line);
+    if (military != null) {
+      militaryStatus = ParsedField(military.group(1)!, ImportConfidence.high);
+      continue;
+    }
     final label = _labelRegex.firstMatch(line);
     final labelKey = label == null
         ? null
@@ -616,11 +672,24 @@ ParsedHeader _parseHeader(List<String> lines, List<String> documentLinks) {
         .replaceAll(RegExp(r'^[\s|,;·•/]+|[\s|,;·•/]+$'), '')
         .trim();
     if (remainder.isEmpty) continue;
-    final digits = normalizeDigits(remainder).replaceAll(RegExp(r'\D'), '');
-    if (phone == null &&
-        digits.length >= 7 &&
-        RegExp(r'^[+\d\s()\-./]+$').hasMatch(normalizeDigits(remainder))) {
-      phone = ParsedField(remainder, ImportConfidence.high);
+    final phoneParts = remainder
+        .split(RegExp(r'[,;/]'))
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (phoneParts.isNotEmpty &&
+        phoneParts.every(
+          (part) =>
+              normalizeDigits(part).replaceAll(RegExp(r'\D'), '').length >= 7 &&
+              RegExp(r'^[+\d\s()\-.]+$').hasMatch(normalizeDigits(part)),
+        )) {
+      for (final part in phoneParts) {
+        if (phone == null) {
+          phone = ParsedField(part, ImportConfidence.high);
+        } else if (phone.value != part && !additionalPhones.contains(part)) {
+          additionalPhones.add(part);
+        }
+      }
       continue;
     }
     positional++;
@@ -640,6 +709,20 @@ ParsedHeader _parseHeader(List<String> lines, List<String> documentLinks) {
   }
 
   for (final link in documentLinks) {
+    if (link.startsWith('mailto:')) {
+      final address = Uri.tryParse(link)?.path;
+      if (address != null && _emailRegex.hasMatch(address)) {
+        email ??= ParsedField(address, ImportConfidence.high);
+      }
+      continue;
+    }
+    if (link.startsWith('tel:')) {
+      final number = Uri.tryParse(link)?.path;
+      if (number != null && number.isNotEmpty) {
+        phone ??= ParsedField(number, ImportConfidence.high);
+      }
+      continue;
+    }
     if (!links.any(
       (item) =>
           item.value.replaceFirst(RegExp(r'^https?://'), '') ==
@@ -662,6 +745,9 @@ ParsedHeader _parseHeader(List<String> lines, List<String> documentLinks) {
     location: location,
     website: website,
     links: links,
+    linkLabels: linkLabels,
+    militaryStatus: militaryStatus,
+    additionalPhones: additionalPhones,
     unmatchedLines: unmatched,
   );
 }
@@ -679,16 +765,32 @@ bool _looksLikeShortTitle(String line) {
 
 bool _looksLikeLocation(String line) =>
     line.contains(',') &&
+    !line.contains(':') &&
+    !line.endsWith('.') &&
     !RegExp(r'\d').hasMatch(line) &&
     line.split(RegExp(r'\s+')).length <= 6;
 
 ParsedSection _buildSection(_RawSection raw) {
   if (raw.kind == CvSectionKind.summary) {
-    final lines = raw.lines
-        .map((l) => l.text.trim())
-        .where((t) => t.isNotEmpty)
-        .map((t) => t.replaceFirst(_bulletRegex, ''))
-        .toList();
+    final lines = <String>[];
+    var paragraph = <String>[];
+    void flush() {
+      if (paragraph.isNotEmpty) lines.add(paragraph.join(' '));
+      paragraph = [];
+    }
+
+    for (final line in raw.lines) {
+      final text = line.text.trim().replaceFirst(_bulletRegex, '');
+      if (text.isEmpty) {
+        if (paragraph.isNotEmpty &&
+            RegExp(r'[.!?؟]["”\x27)]?$').hasMatch(paragraph.last)) {
+          flush();
+        }
+      } else {
+        paragraph.add(text);
+      }
+    }
+    flush();
     return ParsedSection(
       kind: CvSectionKind.summary,
       title: raw.title,
@@ -696,13 +798,103 @@ ParsedSection _buildSection(_RawSection raw) {
       confidence: ImportConfidence.high,
     );
   }
-  final entries = _groupEntries(raw.lines, known: raw.known, kind: raw.kind);
+  final entries = raw.kind == CvSectionKind.skills
+      ? _groupSkills(raw.lines, raw.title)
+      : _groupEntries(
+          _expandTableEntries(raw.lines, raw.kind),
+          known: raw.known,
+          kind: raw.kind,
+        );
   return ParsedSection(
     kind: raw.kind,
     title: raw.title,
     entries: entries,
     confidence: raw.known ? ImportConfidence.medium : ImportConfidence.low,
   );
+}
+
+List<ParsedEntry> _groupSkills(List<ExtractedLine> lines, String sectionTitle) {
+  final entries = <ParsedEntry>[];
+  var group =
+      {
+        'skills',
+        'technical skills',
+        'core skills',
+      }.contains(normalizeForMatch(sectionTitle))
+      ? null
+      : sectionTitle;
+  _EntryBuilder? current;
+  void close() {
+    if (current != null && current!.hasContent) {
+      entries.add(current!.build(known: true));
+    }
+    current = null;
+  }
+
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final text = line.text.trim().replaceFirst(_bulletRegex, '');
+    if (text.isEmpty) continue;
+    final inline = RegExp(r'^(.{2,50}?)\s+[–—-]\s+(.+)$').firstMatch(text);
+    final next = lines
+        .skip(i + 1)
+        .where((l) => l.text.trim().isNotEmpty)
+        .firstOrNull;
+    final heading =
+        !line.isBullet &&
+        inline == null &&
+        !text.contains('\t') &&
+        (line.isBold || line.isHeadingStyle) &&
+        next?.isBullet == true &&
+        !text.endsWith('.');
+    if (heading) {
+      close();
+      group = text;
+      continue;
+    }
+    if (!line.isBullet &&
+        !line.isBold &&
+        inline == null &&
+        current?.listEntry == true) {
+      current!.headerLines[current!.headerLines.length - 1] += ' $text';
+      continue;
+    }
+    close();
+    current = _EntryBuilder()
+      ..groupTitle = inline?.group(1)?.trim() ?? group
+      ..headerLines.add(inline?.group(2)?.trim() ?? text)
+      ..listEntry = line.isBullet;
+  }
+  close();
+  return entries;
+}
+
+List<ExtractedLine> _expandTableEntries(
+  List<ExtractedLine> lines,
+  CvSectionKind kind,
+) {
+  if (kind != CvSectionKind.certificates) return lines;
+  return [
+    for (final line in lines)
+      if (line.tableCells.length >= 2 && findDateSpan(line.text) == null)
+        for (final cell in line.tableCells.where(
+          (cell) => cell.trim().isNotEmpty,
+        ))
+          ExtractedLine(
+            text: cell,
+            isHeadingStyle: true,
+            links: [
+              for (final url in line.links)
+                if (line.linkLabels[url] case final label?)
+                  if (normalizeForMatch(cell)
+                      .replaceAll(' ', '')
+                      .contains(normalizeForMatch(label).replaceAll(' ', '')))
+                    url,
+            ],
+          )
+      else
+        line,
+  ];
 }
 
 /// Groups lines into entries. A new entry starts after a blank line, after a
@@ -750,12 +942,34 @@ List<ParsedEntry> _groupEntries(
       continue;
     }
     final isBullet = line.isBullet || _bulletRegex.hasMatch(text);
-    final clean =
+    var clean =
         (kind == CvSectionKind.skills || kind == CvSectionKind.languages)
         ? text.replaceFirst(_bulletRegex, '')
         : text.replaceFirst(_bulletRegex, '').replaceAll('\t', ' ');
     final dates = findDateSpan(clean);
     if (isBullet) {
+      if (kind == CvSectionKind.education &&
+          (open == null ||
+              RegExp(
+                r'^(?:bachelor|master|b\.?sc|m\.?sc|ph\.?d|diploma|degree)',
+                caseSensitive: false,
+              ).hasMatch(clean))) {
+        close();
+        open = _EntryBuilder()
+          ..headerLines.add(clean)
+          ..links.addAll(line.links)
+          ..dates = dates;
+        continue;
+      }
+      if (kind == CvSectionKind.education &&
+          RegExp(
+            r'^(?:grade|gpa|cgpa)\s*:',
+            caseSensitive: false,
+          ).hasMatch(clean)) {
+        open ??= _EntryBuilder();
+        open!.bodyLines.add(clean);
+        continue;
+      }
       // A list of courses/certifications contains one record per bullet.
       // Bullets under an existing title remain that record's description.
       if (listEntries &&
@@ -786,6 +1000,17 @@ List<ParsedEntry> _groupEntries(
       continue;
     }
     final builder = open;
+    final styledRecord =
+        line.isBold &&
+        !RegExp(
+          r'^(?:grade|gpa|cgpa|department|graduation year)\s*:',
+          caseSensitive: false,
+        ).hasMatch(clean) &&
+        kind == CvSectionKind.projects &&
+        clean.length < 110 &&
+        !clean.contains(',') &&
+        !RegExp(r'[.!?:;]$').hasMatch(clean) &&
+        !clean.contains(':');
     var next = index + 1;
     while (next < lines.length && lines[next].text.trim().isEmpty) {
       next++;
@@ -806,6 +1031,7 @@ List<ParsedEntry> _groupEntries(
         removeDateSpan(lines[next + 1].text, afterNext).isEmpty;
     final beginsRecord =
         dates != null ||
+        styledRecord ||
         line.isHeadingStyle ||
         nextIsDate ||
         titleBeforeSummary ||
@@ -820,6 +1046,7 @@ List<ParsedEntry> _groupEntries(
     if (builder != null &&
         ((builder.bullets.isNotEmpty && beginsRecord) ||
             line.isHeadingStyle ||
+            styledRecord ||
             (builder.dates != null && dates == null && nextIsDate) ||
             (dates != null && builder.dates != null))) {
       close();
@@ -827,23 +1054,92 @@ List<ParsedEntry> _groupEntries(
     open ??= _EntryBuilder();
     final current = open!;
     current.links.addAll(line.links);
+    if (dates != null &&
+        line.tableCells.length >= 2 &&
+        kind != CvSectionKind.skills &&
+        kind != CvSectionKind.languages) {
+      final titleCells = line.tableCells
+          .where((cell) => findDateSpan(cell) == null)
+          .toList();
+      final dateCell = line.tableCells.firstWhere(
+        (cell) => findDateSpan(cell) != null,
+      );
+      final location = removeDateSpan(
+        dateCell,
+        findDateSpan(dateCell)!,
+      ).replaceFirst(RegExp(r'^[\s|,;\-–—]+'), '').trim();
+      if (location.isNotEmpty) current.location = location;
+      if (titleCells.isNotEmpty) clean = titleCells.join(' ');
+    }
     if (kind != CvSectionKind.skills &&
         kind != CvSectionKind.languages &&
         line.tableCells.length >= 2 &&
         dates == null &&
         current.headerLines.isNotEmpty &&
-        current.headerLines.length < 2) {
-      current.location = line.tableCells.first;
-      current.headerLines.add(line.tableCells.skip(1).join(' '));
+        dates == null) {
+      final last = line.tableCells.last.trim();
+      if (_looksLikeLocation(last)) {
+        current.location = last;
+        clean = line.tableCells.take(line.tableCells.length - 1).join(' ');
+      } else if (_looksLikeLocation(line.tableCells.first) ||
+          line.tableCells.first.length <= 30 &&
+              line.tableCells.first.split(RegExp(r'\s+')).length <= 3 &&
+              !line.tableCells.first.contains(':')) {
+        current.location = line.tableCells.first;
+        clean = line.tableCells.skip(1).join(' ');
+      }
+    }
+    if (current.headerLines.isNotEmpty && _looksLikeLocation(clean)) {
+      current.location = clean;
+      continue;
+    }
+    final graduation = kind == CvSectionKind.education
+        ? RegExp(
+            r'^Graduation Year\s*:\s*((?:19|20)\d{2})$',
+            caseSensitive: false,
+          ).firstMatch(clean)
+        : null;
+    if (graduation != null) {
+      current.dates = DateSpan(
+        raw: clean,
+        endIso: graduation.group(1),
+        isPrecise: true,
+      );
       continue;
     }
     if (dates != null && current.dates == null) {
       current.dates = dates;
     }
-    if (current.headerLines.length < 2 && current.bullets.isEmpty) {
+    final description =
+        RegExp(
+          r'^(?:built|focus|developed|supported|currently|teaching|led|delivered|designed|implemented|managed|created|worked|responsible|participated)\b',
+          caseSensitive: false,
+        ).hasMatch(clean) ||
+        clean.endsWith('.') ||
+        clean.endsWith(':') ||
+        clean.split(RegExp(r'\s+')).length > 14 ||
+        RegExp(
+          r'^(?:GPA|CGPA|Grade|Department)\s*:',
+          caseSensitive: false,
+        ).hasMatch(clean);
+    if (current.headerLines.isEmpty ||
+        current.headerLines.length < 2 &&
+            current.bodyLines.isEmpty &&
+            current.bullets.isEmpty &&
+            !description) {
       current.headerLines.add(clean);
     } else {
-      current.bodyLines.add(clean);
+      if (current.bodyLines.isNotEmpty &&
+          !line.isBold &&
+          !RegExp(
+            r'^(?:GPA|CGPA|Grade|Department|Field(?: of study)?)\s*:',
+            caseSensitive: false,
+          ).hasMatch(current.bodyLines.last) &&
+          !RegExp(r'[.!?:]$').hasMatch(current.bodyLines.last)) {
+        current.bodyLines[current.bodyLines.length - 1] += ' $clean';
+      } else {
+        current.bodyLines.add(clean);
+      }
     }
   }
   close();
@@ -858,6 +1154,7 @@ class _EntryBuilder {
   DateSpan? dates;
   String? location;
   bool listEntry = false;
+  String? groupTitle;
 
   bool get hasContent =>
       headerLines.isNotEmpty || bullets.isNotEmpty || bodyLines.isNotEmpty;
@@ -877,6 +1174,7 @@ class _EntryBuilder {
       dates: dates,
       location: location,
       links: links.toSet().toList(),
+      groupTitle: groupTitle,
       confidence: confidence,
     );
   }

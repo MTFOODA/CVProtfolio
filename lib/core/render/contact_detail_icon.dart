@@ -37,6 +37,7 @@ class ContactDetailIcon extends StatelessWidget {
         'Phone' => const IconData(0xe0cd, fontFamily: 'CvContactIcons'),
         'Location' => const IconData(0xe55f, fontFamily: 'CvContactIcons'),
         'Website' => const IconData(0xe894, fontFamily: 'CvContactIcons'),
+        'Military service' => const IconData(0xe32a, fontFamily: 'CvContactIcons'),
         _ => const IconData(0xe157, fontFamily: 'CvContactIcons'),
       },
       size: size,

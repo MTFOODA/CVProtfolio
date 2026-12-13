@@ -189,7 +189,11 @@ class ResolvedDocument {
     if (personalVisible || atsFriendly) {
       addContact('Email', details.email);
       addContact('Phone', details.phone);
+      for (final phone in details.additionalPhones) {
+        addContact('Phone', phone);
+      }
       addContact('Location', details.location);
+      addContact('Military service', details.militaryStatus);
       addContact('Website', details.website);
       for (final link in details.links) {
         if (link.trim().isNotEmpty) addContact('Link', link.trim());

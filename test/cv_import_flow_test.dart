@@ -493,6 +493,9 @@ Jan 2024 - May 2024
         'Mobile Projects',
       ]);
       // Follow the actual builder stages, including editable course entries.
+      final phone = find.widgetWithText(TextFormField, 'Phone');
+      await tester.ensureVisible(phone);
+      await tester.enterText(phone, '01207910397');
       for (var step = 0; step < 6; step++) {
         await tester.tap(find.text('Continue'));
         await _settle(tester);
@@ -523,6 +526,7 @@ Jan 2024 - May 2024
       expect(cvs, hasLength(2));
       final imported = cvs.singleWhere((doc) => doc.id != 'old-cv');
       expect(imported.profileSnapshot!.details.fullName, 'Grace Hopper');
+      expect(imported.profileSnapshot!.details.phone, '+201207910397');
       expect(
         imported.profileSnapshot!.customSections.first.entries,
         hasLength(2),
@@ -545,6 +549,69 @@ Jan 2024 - May 2024
       expect(
         cvs.singleWhere((doc) => doc.id == 'old-cv').profileSnapshot!.toJson(),
         original.toJson(),
+      );
+      // Simulate the design editor's completed repository write, then return
+      // to the SAME builder and change content. The latest design must win.
+      final design = imported.design.copyWith(
+        typography: imported.design.typography.copyWith(bodyFontSize: 14),
+        presentation: imported.design.presentation.copyWith(
+          showSectionIcons: false,
+          showEntryLinkIcons: false,
+          skillsStyle: 'columns',
+          skillsColumns: 3,
+        ),
+        sections: imported.design.sections.reversed
+            .map(
+              (section) => section.kind == SectionKind.custom
+                  ? section.copyWith(
+                      customTitle: () => 'My ${section.customTitle}',
+                    )
+                  : section,
+            )
+            .toList(),
+      );
+      await tester.runAsync(
+        () => backend.saveDocument(
+          imported.copyWith(title: 'My chosen title', design: design),
+        ),
+      );
+      GoRouter.of(tester.element(find.byType(DocumentEditorScreen))).pop();
+      await _settle(tester);
+      expect(find.text('Generate CV'), findsOneWidget);
+      expect(find.byKey(const Key('cv-ai-assistant')), findsOneWidget);
+      for (
+        var i = 0;
+        i < 10 &&
+            find.widgetWithText(TextFormField, 'Full name').evaluate().isEmpty;
+        i++
+      ) {
+        await tester.tap(find.text('Back'));
+        await _settle(tester);
+      }
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full name'),
+        'Grace Updated',
+      );
+      await tester.tap(find.text('Skip'));
+      await _settle(tester);
+      await tester.tap(find.text('Generate CV'));
+      for (
+        var i = 0;
+        i < 20 && find.byType(DocumentEditorScreen).evaluate().isEmpty;
+        i++
+      ) {
+        await _settle(tester);
+      }
+      final updated = await tester.runAsync(
+        () => backend.loadDocument(imported.id, 'owner'),
+      );
+      expect(updated!.title, 'My chosen title');
+      expect(updated.design.toJson(), design.toJson());
+      expect(updated.profileSnapshot!.details.fullName, 'Grace Updated');
+      expect(
+        (await tester.runAsync(() => backend.listDocuments('owner')))!
+            .where((d) => d.type == DocumentType.cv),
+        hasLength(2),
       );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

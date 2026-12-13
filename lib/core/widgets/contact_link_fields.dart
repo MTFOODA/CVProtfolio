@@ -14,11 +14,13 @@ class ContactLinkFields extends StatelessWidget {
     required this.url,
     required this.displayName,
     this.hint,
+    this.showDisplayName = true,
   });
   final String label;
   final TextEditingController url;
   final TextEditingController displayName;
   final String? hint;
+  final bool showDisplayName;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -45,21 +47,23 @@ class ContactLinkFields extends StatelessWidget {
           return null;
         },
       ),
-      const SizedBox(height: 8),
-      TextFormField(
-        controller: displayName,
-        maxLength: 80,
-        decoration: InputDecoration(
-          labelText: context.tr('contactDisplayName'),
-          hintText: context.ui('mtfooda'),
-          helperText: context.tr('contactDisplayNameHint'),
-          counterText: '',
+      if (showDisplayName) ...[
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: displayName,
+          maxLength: 80,
+          decoration: InputDecoration(
+            labelText: context.tr('contactDisplayName'),
+            hintText: context.tr('contactDisplayNameExample'),
+            helperText: context.tr('contactDisplayNameHint'),
+            counterText: '',
+          ),
+          validator: (value) =>
+              (value?.trim().isNotEmpty ?? false) && url.text.trim().isEmpty
+              ? context.tr('contactUrlRequired')
+              : context.validateText(value, max: 80),
         ),
-        validator: (value) =>
-            (value?.trim().isNotEmpty ?? false) && url.text.trim().isEmpty
-            ? context.tr('contactUrlRequired')
-            : context.validateText(value, max: 80),
-      ),
+      ],
     ],
   );
 }
@@ -130,8 +134,13 @@ class ContactLinksController extends ChangeNotifier {
 }
 
 class ContactLinksEditor extends StatelessWidget {
-  const ContactLinksEditor({super.key, required this.controller});
+  const ContactLinksEditor({
+    super.key,
+    required this.controller,
+    this.showDisplayNames = true,
+  });
   final ContactLinksController controller;
+  final bool showDisplayNames;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -148,6 +157,7 @@ class ContactLinksEditor extends StatelessWidget {
                   label: context.tr('links'),
                   url: row.url,
                   displayName: row.name,
+                  showDisplayName: showDisplayNames,
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,

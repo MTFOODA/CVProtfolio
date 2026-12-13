@@ -118,6 +118,11 @@ Map<int, String> _parseCMap(String cmap) {
 
 /// Extracts every page's text from [bytes], in page order.
 String extractPdfText(Uint8List bytes) {
+  return extractPdfPageTexts(bytes).map((text) => '$text\n').join();
+}
+
+/// Keeps page boundaries so pagination regressions can be checked directly.
+List<String> extractPdfPageTexts(Uint8List bytes) {
   final objects = _parseObjects(bytes);
   final byNumber = {for (final obj in objects) obj.number: obj};
 
@@ -131,17 +136,15 @@ String extractPdfText(Uint8List bytes) {
     if (text != null) cmaps[obj.number] = _parseCMap(text);
   }
 
-  final output = StringBuffer();
+  final output = <String>[];
   for (final obj in objects) {
     if (!RegExp(r'/Type\s*/Page(?![s])').hasMatch(obj.body)) continue;
     final fonts = _pageFonts(obj, byNumber);
     final content = _contentText(obj, byNumber);
     if (content == null) continue;
-    output
-      ..write(_decodeContent(content, fonts, cmaps))
-      ..write('\n');
+    output.add(_decodeContent(content, fonts, cmaps));
   }
-  return output.toString();
+  return output;
 }
 
 Map<String, int> _pageFonts(_Obj page, Map<int, _Obj> byNumber) {

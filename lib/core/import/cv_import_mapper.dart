@@ -8,6 +8,7 @@ library;
 import '../domain/profile_models.dart';
 import '../utils/utils.dart';
 import '../utils/entry_order.dart';
+import '../utils/input_validation.dart';
 import 'arabic_text_recovery.dart';
 import 'cv_text_parser.dart';
 import 'import_models.dart';
@@ -56,6 +57,7 @@ enum ImportConflictField {
   phone,
   location,
   website,
+  militaryStatus,
   summary,
 }
 
@@ -150,15 +152,21 @@ ImportPlan planCvImport(
   final summary = cv.sections
       .where((s) => s.kind == CvSectionKind.summary)
       .expand((s) => s.summaryLines)
-      .join('\n');
+      .join('\n\n');
   final imported = ProfileDetails(
     fullName: header.fullName?.value,
     professionalTitle: header.professionalTitle?.value,
     email: header.email?.value,
-    phone: header.phone?.value,
+    phone: internationalPhone(header.phone?.value) ?? header.phone?.value,
     location: header.location?.value,
     website: header.website?.value,
     links: header.links.map((l) => l.value).toList(),
+    linkLabels: header.linkLabels,
+    militaryStatus: header.militaryStatus?.value,
+    additionalPhones: [
+      for (final phone in header.additionalPhones)
+        internationalPhone(phone) ?? phone,
+    ],
     summary: summary.isEmpty ? null : summary,
   );
 
@@ -196,6 +204,11 @@ ImportPlan planCvImport(
   );
   checkConflict(ImportConflictField.location, old.location, imported.location);
   checkConflict(ImportConflictField.website, old.website, imported.website);
+  checkConflict(
+    ImportConflictField.militaryStatus,
+    old.militaryStatus,
+    imported.militaryStatus,
+  );
   checkConflict(ImportConflictField.summary, old.summary, imported.summary);
 
   final keys = <String>{};
@@ -294,9 +307,18 @@ UserProfile buildImportDraft({
       imported.location,
     ),
     website: pick(ImportConflictField.website, old.website, imported.website),
+    militaryStatus: pick(
+      ImportConflictField.militaryStatus,
+      old.militaryStatus,
+      imported.militaryStatus,
+    ),
     summary: pick(ImportConflictField.summary, old.summary, imported.summary),
     links: links,
-    linkLabels: old.linkLabels,
+    linkLabels: {...old.linkLabels, ...imported.linkLabels},
+    additionalPhones: {
+      ...old.additionalPhones,
+      ...imported.additionalPhones,
+    }.toList(),
     avatarUrl: old.avatarUrl,
   );
 
@@ -408,10 +430,17 @@ _SectionItems _itemsForSection(
         ...entry.bullets,
       ];
       for (final line in lines) {
-        final parts = _listItems(line);
+        final skillPrefix = section.kind == CvSectionKind.skills
+            ? RegExp(r'^([^:：]{2,50})[:：]\s*(.+)$').firstMatch(line)
+            : null;
+        final category = skillPrefix?.group(1)?.trim() ?? entry.groupTitle;
+        final value = skillPrefix?.group(2)?.trim() ?? line;
+        final parts = section.kind == CvSectionKind.skills
+            ? _skillListItems(value)
+            : _listItems(value);
         for (final part in parts) {
           if (section.kind == CvSectionKind.skills) {
-            items.add(_skillItem(part, section));
+            items.add(_skillItem(part, section, group: category));
           } else {
             items.add(_languageItem(part, section));
           }
@@ -462,7 +491,11 @@ _SectionItems _itemsForSection(
             title: e.role ?? e.organization ?? '',
             issuer: e.organization,
             dateRange: e.dateRange,
-            content: e.descriptions.join('\n'),
+            content: [
+              if (e.location != null) e.location!,
+              ...e.descriptions,
+            ].join('\n'),
+            url: urls.firstOrNull,
           ),
           ReferenceEntry e => CustomEntry(
             id: e.id,
@@ -488,17 +521,13 @@ _SectionItems _itemsForSection(
 
     switch (section.kind) {
       case CvSectionKind.experience:
-        final split = _splitSeparator(h0);
+        final split = _splitOrganization(h0);
         final position = split?.$1 ?? h0;
         final company = split?.$2 ?? h1;
         if (split == null && h1.isEmpty) notes.add(ImportNote.separatorMissing);
         final descriptions = [
           if (dateText != null) 'Dates: $dateText',
-          ...entry.bodyLines,
-          ...entry.bullets,
-          ...entry.links.where(
-            (url) => !bodyAndBullets.any((line) => line.contains(url)),
-          ),
+          ..._withoutLinkLines(bodyAndBullets, urls),
         ];
         items.add(
           build(
@@ -509,13 +538,14 @@ _SectionItems _itemsForSection(
               location: entry.location,
               dateRange: dateRange,
               descriptions: descriptions,
+              links: urls,
             ),
             position.isEmpty ? company : position,
             [company, dateText ?? ''].where((s) => s.isNotEmpty).join(' · '),
           ),
         );
       case CvSectionKind.education:
-        final split = _splitSeparator(h0);
+        final split = _splitOrganization(h0);
         var institution = h1;
         var qualification = h0;
         if (split != null) {
@@ -530,7 +560,7 @@ _SectionItems _itemsForSection(
         } else if (h1.isEmpty) {
           notes.add(ImportNote.separatorMissing);
         }
-        final grade = [...entry.headerLines, ...entry.bodyLines]
+        final gradeLine = [...entry.headerLines, ...bodyAndBullets]
             .map(_stripDates)
             .where(
               (l) => RegExp(
@@ -539,12 +569,22 @@ _SectionItems _itemsForSection(
               ).hasMatch(l),
             )
             .firstOrNull;
+        final gradeMatch = gradeLine == null
+            ? null
+            : RegExp(
+                r'\b(?:CGPA|GPA|grade)\s*[:=]\s*([^,;\r\n]+)',
+                caseSensitive: false,
+              ).firstMatch(gradeLine);
+        final fieldMatch = RegExp(
+          r'\b(?:department|field(?: of study)?)\s*:\s*([^,;\r\n]+)',
+          caseSensitive: false,
+        ).firstMatch([...entry.headerLines, ...bodyAndBullets].join('\n'));
         final educationDetail = [
-          if (entry.location != null) entry.location!,
           if (dateText != null) 'Dates: $dateText',
-          ...bodyAndBullets,
-          ...entry.links.where(
-            (url) => !bodyAndBullets.any((line) => line.contains(url)),
+          ..._withoutLinkLines(bodyAndBullets, urls).where(
+            (line) =>
+                gradeLine == null ||
+                identityText(line) != identityText(gradeLine),
           ),
         ];
         items.add(
@@ -554,7 +594,10 @@ _SectionItems _itemsForSection(
               institution: institution.isEmpty ? null : institution,
               qualification: qualification.isEmpty ? null : qualification,
               dateRange: dateRange,
-              grade: grade,
+              grade: gradeMatch?.group(1)?.trim() ?? gradeLine,
+              fieldOfStudy: fieldMatch?.group(1)?.trim(),
+              location: entry.location,
+              links: urls,
               description: educationDetail.isEmpty
                   ? null
                   : educationDetail.join('\n'),
@@ -663,9 +706,13 @@ _SectionItems _itemsForSection(
           ),
         );
       case CvSectionKind.volunteer:
-        final split = _splitSeparator(h0);
-        final organization = split?.$1 ?? h0;
-        final role = split?.$2 ?? h1;
+        final split = _splitOrganization(h0);
+        final roleFirst = RegExp(
+          r'\b(head|member|volunteer|coordinator|president|instructor|mentor)\b',
+          caseSensitive: false,
+        ).hasMatch(split?.$1 ?? '');
+        final organization = (roleFirst ? split?.$2 : split?.$1) ?? h0;
+        final role = (roleFirst ? split?.$1 : split?.$2) ?? h1;
         if (organization.isEmpty) continue;
         items.add(
           build(
@@ -673,6 +720,7 @@ _SectionItems _itemsForSection(
               id: newId(),
               organization: organization,
               role: role.isEmpty ? null : role,
+              location: entry.location,
               dateRange: dateRange,
               descriptions: [
                 if (dateText != null) 'Dates: $dateText',
@@ -747,11 +795,11 @@ _SectionItems _itemsForSection(
         );
       case CvSectionKind.projects:
         if (h0.isEmpty) continue;
-        final bodyText = [if (h1.isNotEmpty) h1, ...entry.bodyLines];
-        final summaryLine = bodyText.isNotEmpty ? bodyText.first : null;
-        final rest = bodyText.length > 1
-            ? bodyText.sublist(1)
-            : const <String>[];
+        final bodyText = _withoutLinkLines([
+          if (h1.isNotEmpty) h1,
+          ...entry.bodyLines,
+        ], urls);
+        final summaryLine = bodyText.isEmpty ? null : bodyText.join(' ');
         final sourceUrl = urls
             .where((u) => u.contains('github.com') || u.contains('gitlab.com'))
             .firstOrNull;
@@ -780,7 +828,6 @@ _SectionItems _itemsForSection(
           summary: summaryLine,
           description: [
             if (dateText != null) 'Dates: $dateText',
-            ...rest,
             ...urls.where(
               (url) =>
                   url != sourceUrl &&
@@ -796,7 +843,6 @@ _SectionItems _itemsForSection(
                     DescriptionItem(text: bullet),
                   if (dateText != null)
                     DescriptionItem(text: 'Dates: $dateText'),
-                  for (final line in rest) DescriptionItem(text: line),
                   for (final url in urls.where(
                     (url) =>
                         url != sourceUrl &&
@@ -864,6 +910,19 @@ List<String> _urls(List<String> lines) => [
     for (final match in _urlRegex.allMatches(line)) match.group(0)!,
 ];
 
+List<String> _withoutLinkLines(List<String> lines, List<String> urls) => [
+  for (var line in lines)
+    if (!urls.any(
+      (url) =>
+          line.trim() == url ||
+          RegExp(
+            r'^(?:website|link|certificate|demo|source)\s*:\s*$',
+            caseSensitive: false,
+          ).hasMatch(line.replaceAll(url, '').trim()),
+    ))
+      line,
+];
+
 String? _credentialId(List<String> lines) {
   for (final line in lines) {
     final match = RegExp(
@@ -888,16 +947,42 @@ String? _credentialId(List<String> lines) {
   return (left, right);
 }
 
+(String, String)? _splitOrganization(String text) {
+  final separated = _splitSeparator(text);
+  if (separated != null) return separated;
+  final comma = text.indexOf(',');
+  if (comma <= 0 || comma == text.length - 1) return null;
+  return (text.substring(0, comma).trim(), text.substring(comma + 1).trim());
+}
+
+List<String> _skillListItems(String text) {
+  if (RegExp(
+    r'^(?:practical\s+configuration|familiarity\s+with|experience\s+(?:in|with))\b',
+    caseSensitive: false,
+  ).hasMatch(text)) {
+    return [text.replaceFirst(RegExp(r'\.$'), '')];
+  }
+  return _listItems(text)
+      .map(
+        (part) => part
+            .replaceFirst(RegExp(r'^and\s+', caseSensitive: false), '')
+            .replaceFirst(RegExp(r'\.$'), '')
+            .trim(),
+      )
+      .where((s) => s.isNotEmpty)
+      .toList();
+}
+
 List<String> _listItems(String line) => line
-    .split(RegExp(r'[,،;|•\t]'))
+    .split(line.contains('\t') ? RegExp(r'\t') : RegExp(r'[,،;|•]'))
     .map((s) => s.replaceFirst(RegExp(r'^[•·▪\-–*]\s*'), '').trim())
     .where((s) => s.isNotEmpty)
     .toList();
 
-ImportItem _skillItem(String part, ParsedSection section) {
+ImportItem _skillItem(String part, ParsedSection section, {String? group}) {
   final label = RegExp(r'^([^:：]{2,30})[:：]\s*(.+)$').firstMatch(part);
   final name = label == null ? part : label.group(2)!.trim();
-  final category = label?.group(1)?.trim() ?? 'general';
+  final category = group ?? label?.group(1)?.trim() ?? 'general';
   final long = name.length > 60;
   return ImportItem(
     id: newId(),
@@ -964,7 +1049,7 @@ int? _proficiency(String text) {
   ).hasMatch(value)) {
     return 5;
   }
-  if (RegExp(r'expert|خبير').hasMatch(value)) return 4;
+  if (RegExp(r'expert|fluent|proficient|خبير|بطلاقة').hasMatch(value)) return 4;
   if (RegExp(r'advanced|متقدم').hasMatch(value)) return 3;
   if (RegExp(r'intermediate|متوسط').hasMatch(value)) return 2;
   if (RegExp(r'beginner|basic|elementary|مبتدئ|اساسي').hasMatch(value)) {

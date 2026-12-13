@@ -131,6 +131,8 @@ class ProfileDetails {
     this.website,
     this.links = const <String>[],
     this.linkLabels = const <String, String>{},
+    this.militaryStatus,
+    this.additionalPhones = const <String>[],
     this.summary,
     this.avatarUrl,
   });
@@ -145,6 +147,8 @@ class ProfileDetails {
 
   /// Optional visible text keyed by the saved destination URL.
   final Map<String, String> linkLabels;
+  final String? militaryStatus;
+  final List<String> additionalPhones;
   final String? summary;
   final String? avatarUrl;
 
@@ -157,6 +161,8 @@ class ProfileDetails {
     String? website,
     List<String>? links,
     Map<String, String>? linkLabels,
+    String? militaryStatus,
+    List<String>? additionalPhones,
     String? summary,
     String? avatarUrl,
   }) => ProfileDetails(
@@ -168,6 +174,8 @@ class ProfileDetails {
     website: website ?? this.website,
     links: links ?? this.links,
     linkLabels: linkLabels ?? this.linkLabels,
+    militaryStatus: militaryStatus ?? this.militaryStatus,
+    additionalPhones: additionalPhones ?? this.additionalPhones,
     summary: summary ?? this.summary,
     avatarUrl: avatarUrl ?? this.avatarUrl,
   );
@@ -185,6 +193,8 @@ class ProfileDetails {
         if (entry.value is String) entry.key: entry.value as String,
     },
     summary: json['summary'] as String?,
+    militaryStatus: json['militaryStatus'] as String?,
+    additionalPhones: _stringList(json['additionalPhones']),
     avatarUrl: json['avatarUrl'] as String?,
   );
 
@@ -197,6 +207,8 @@ class ProfileDetails {
     'website': website,
     'links': links,
     'linkLabels': linkLabels,
+    'militaryStatus': militaryStatus,
+    'additionalPhones': additionalPhones,
     'summary': summary,
     'avatarUrl': avatarUrl,
   };
@@ -232,6 +244,7 @@ class ExperienceEntry {
     this.dateRange = const DateRange(),
     this.descriptions = const <String>[],
     this.descriptionItems,
+    this.links = const <String>[],
     this.visible = true,
   });
 
@@ -250,6 +263,7 @@ class ExperienceEntry {
         for (final text in descriptions)
           if (text.trim().isNotEmpty) DescriptionItem(text: text),
       ];
+  final List<String> links;
   final bool visible;
 
   ExperienceEntry copyWith({
@@ -261,6 +275,7 @@ class ExperienceEntry {
     DateRange? dateRange,
     List<String>? descriptions,
     List<DescriptionItem>? descriptionItems,
+    List<String>? links,
     bool? visible,
   }) => ExperienceEntry(
     id: id ?? this.id,
@@ -273,6 +288,7 @@ class ExperienceEntry {
     descriptionItems:
         descriptionItems ??
         (descriptions == null ? this.descriptionItems : null),
+    links: links ?? this.links,
     visible: visible ?? this.visible,
   );
 
@@ -288,6 +304,7 @@ class ExperienceEntry {
         descriptionItems: json['descriptionItems'] is List
             ? _listOf(json['descriptionItems'], DescriptionItem.fromJson)
             : null,
+        links: _stringList(json['links']),
         visible: json['visible'] as bool? ?? true,
       );
 
@@ -301,6 +318,7 @@ class ExperienceEntry {
     'descriptions': descriptions,
     if (descriptionItems != null)
       'descriptionItems': descriptionItems!.map((e) => e.toJson()).toList(),
+    'links': links,
     'visible': visible,
   };
 }
@@ -310,62 +328,74 @@ class EducationEntry {
   const EducationEntry({
     required this.id,
     this.institution,
+    this.location,
     this.qualification,
     this.fieldOfStudy,
     this.dateRange = const DateRange(),
     this.grade,
     this.description,
+    this.links = const <String>[],
     this.visible = true,
   });
 
   final String id;
   final String? institution;
+  final String? location;
   final String? qualification;
   final String? fieldOfStudy;
   final DateRange dateRange;
   final String? grade;
   final String? description;
+  final List<String> links;
   final bool visible;
 
   EducationEntry copyWith({
     String? id,
     String? institution,
+    String? location,
     String? qualification,
     String? fieldOfStudy,
     DateRange? dateRange,
     String? grade,
     String? description,
+    List<String>? links,
     bool? visible,
   }) => EducationEntry(
     id: id ?? this.id,
     institution: institution ?? this.institution,
+    location: location ?? this.location,
     qualification: qualification ?? this.qualification,
     fieldOfStudy: fieldOfStudy ?? this.fieldOfStudy,
     dateRange: dateRange ?? this.dateRange,
     grade: grade ?? this.grade,
     description: description ?? this.description,
+    links: links ?? this.links,
     visible: visible ?? this.visible,
   );
 
   factory EducationEntry.fromJson(Map<String, dynamic> json) => EducationEntry(
     id: '${json['id'] ?? ''}',
     institution: json['institution'] as String?,
+    location: json['location'] as String?,
     qualification: json['qualification'] as String?,
     fieldOfStudy: json['fieldOfStudy'] as String?,
     dateRange: _dateRangeOf(json['dateRange']),
     grade: json['grade'] as String?,
     description: json['description'] as String?,
+    links: _stringList(json['links']),
     visible: json['visible'] as bool? ?? true,
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'institution': institution,
+    'location': location,
     'qualification': qualification,
     'fieldOfStudy': fieldOfStudy,
     'dateRange': dateRange.toJson(),
     'grade': grade,
     'description': description,
+    'links': links,
     'visible': visible,
   };
 }

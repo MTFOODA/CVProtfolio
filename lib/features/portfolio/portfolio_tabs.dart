@@ -287,20 +287,20 @@ class _AdditionalSection extends StatelessWidget {
     if (lines.isEmpty && structured.isEmpty && section.experiences.isEmpty) {
       return const SizedBox.shrink();
     }
-    return PortfolioCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            section.title,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: AppTypography.semibold,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          section.title,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: AppTypography.semibold,
           ),
+        ),
+        for (final card in <Widget>[
           for (final experience in section.experiences.where((e) => e.visible))
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -329,7 +329,7 @@ class _AdditionalSection extends StatelessWidget {
             ),
           for (final entry in structured)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -375,7 +375,7 @@ class _AdditionalSection extends StatelessWidget {
             ),
           for (final line in lines)
             Padding(
-              padding: const EdgeInsets.only(top: 16),
+              padding: EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -396,8 +396,9 @@ class _AdditionalSection extends StatelessWidget {
                 ],
               ),
             ),
-        ],
-      ),
+        ])
+          PortfolioCard(child: card),
+      ],
     );
   }
 }

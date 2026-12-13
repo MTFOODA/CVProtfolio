@@ -211,7 +211,9 @@ String _paragraph(
       line.role == 'contact';
   final align =
       alignment ??
-      (isHeader && design.presentation.headerStyle == 'center'
+      (line.role == 'profileSummary'
+          ? 'both'
+          : isHeader && design.presentation.headerStyle == 'center'
           ? 'center'
           : rtl
           ? 'right'

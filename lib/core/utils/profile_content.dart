@@ -74,7 +74,22 @@ UserProfile mergeCvIntoProfile(
       ),
       email: value(next.email, old.email, previous?.details.email),
       phone: value(next.phone, old.phone, previous?.details.phone),
+      additionalPhones: [
+        ...old.additionalPhones.where(
+          (phone) =>
+              !(previous?.details.additionalPhones.contains(phone) ?? false) ||
+              next.additionalPhones.contains(phone),
+        ),
+        ...next.additionalPhones.where(
+          (phone) => !old.additionalPhones.contains(phone),
+        ),
+      ],
       location: value(next.location, old.location, previous?.details.location),
+      militaryStatus: value(
+        next.militaryStatus,
+        old.militaryStatus,
+        previous?.details.militaryStatus,
+      ),
       summary: value(next.summary, old.summary, previous?.details.summary),
       website: value(next.website, old.website, previous?.details.website),
       avatarUrl: value(

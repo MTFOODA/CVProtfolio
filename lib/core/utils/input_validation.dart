@@ -13,6 +13,13 @@ String? internationalPhone(String? input) {
   var value = westernDigits(input?.trim() ?? '')
       .replaceAll(RegExp(r'[\s()\-.]'), '');
   if (value.startsWith('00')) value = '+${value.substring(2)}';
+  // Egyptian mobile numbers have an unambiguous local 01... form. Drop the
+  // trunk zero when adding +20; an explicit country code always takes priority.
+  if (RegExp(r'^01[0-9]{9}$').hasMatch(value)) {
+    value = '+20${value.substring(1)}';
+  } else if (RegExp(r'^201[0-9]{9}$').hasMatch(value)) {
+    value = '+$value';
+  }
   return RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(value) ? value : null;
 }
 
