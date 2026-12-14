@@ -1,0 +1,45 @@
+name: Publish verified Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+        type: string
+      apk_sha256:
+        required: true
+        type: string
+      gzip_sha256:
+        required: true
+        type: string
+      parts:
+        required: true
+        type: string
+      apk_bytes:
+        required: true
+        type: string
+
+concurrency:
+  group: android-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify the already signed APK
+        run: python3 tools/assemble_android_release.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          APK_SHA256: ${{ inputs.apk_sha256 }}
+          GZIP_SHA256: ${{ inputs.gzip_sha256 }}
+          APK_PARTS: ${{ inputs.parts }}
+          APK_BYTES: ${{ inputs.apk_bytes }}
