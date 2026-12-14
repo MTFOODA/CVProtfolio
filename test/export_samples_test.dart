@@ -322,6 +322,7 @@ void main() {
       '02-designed-en-two.pdf',
       await latin.export(
         document: _document(
+          type: DocumentType.portfolio,
           layout: LayoutMode.two,
           sections: _twoColumnSections,
         ),
@@ -332,7 +333,11 @@ void main() {
     await _write(
       '03-designed-en-mix.pdf',
       await latin.export(
-        document: _document(layout: LayoutMode.mix, sections: _mixSections),
+        document: _document(
+          type: DocumentType.portfolio,
+          layout: LayoutMode.mix,
+          sections: _mixSections,
+        ),
         profile: en,
         mode: ExportMode.designed,
       ),
@@ -356,6 +361,7 @@ void main() {
       '05-designed-ar-two.pdf',
       await arabic.export(
         document: _document(
+          type: DocumentType.portfolio,
           layout: LayoutMode.two,
           sections: _twoColumnSections,
           rtl: true,

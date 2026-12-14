@@ -504,7 +504,7 @@ void main() {
       );
 
       final resolved = resolve(
-        docWith(design),
+        docWith(design).copyWith(type: DocumentType.portfolio),
         profileWith(
           experiences: [const ExperienceEntry(id: 'e1', company: 'ACME')],
           skills: [const SkillEntry(id: 's1', name: 'Dart')],
@@ -536,7 +536,7 @@ void main() {
       );
 
       final resolved = resolve(
-        docWith(design),
+        docWith(design).copyWith(type: DocumentType.portfolio),
         profileWith(
           experiences: [const ExperienceEntry(id: 'e1', company: 'ACME')],
           skills: [const SkillEntry(id: 's1', name: 'Dart')],
@@ -685,9 +685,17 @@ void main() {
       }
     });
 
-    test('modern and designer are two-column, creative is mixed', () {
+    test('CV templates always use one column and portfolio templates retain their layouts', () {
+      for (final template in builtinTemplates) {
+        final design = designForTemplate(template.id, DocumentType.cv);
+        expect(design.layoutMode, LayoutMode.one, reason: template.id);
+        expect(
+          design.sections.every((s) => s.slot == ColumnSlot.fullWidth),
+          isTrue,
+        );
+      }
       expect(
-        designForTemplate('modern', DocumentType.cv).layoutMode,
+        designForTemplate('modern', DocumentType.portfolio).layoutMode,
         LayoutMode.two,
       );
       expect(
@@ -695,12 +703,8 @@ void main() {
         LayoutMode.two,
       );
       expect(
-        designForTemplate('creative', DocumentType.cv).layoutMode,
+        designForTemplate('creative', DocumentType.portfolio).layoutMode,
         LayoutMode.mix,
-      );
-      expect(
-        designForTemplate('minimal', DocumentType.cv).layoutMode,
-        LayoutMode.one,
       );
     });
 

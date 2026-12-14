@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ^3.13.5
@@ -154,6 +154,11 @@ flutter:
           weight: 700
     - family: inter
       fonts:
+        - asset: assets/google_fonts/Inter-Italic.ttf
+          style: italic
+        - asset: assets/google_fonts/Inter-BoldItalic.ttf
+          weight: 700
+          style: italic
         - asset: assets/google_fonts/Inter-Regular.ttf
         - asset: assets/google_fonts/Inter-Variable.ttf
           weight: 500
@@ -163,16 +168,28 @@ flutter:
           weight: 700
     - family: lora
       fonts:
+        - asset: assets/google_fonts/Lora-Italic.ttf
+          style: italic
+        - asset: assets/google_fonts/Lora-BoldItalic.ttf
+          weight: 700
+          style: italic
         - asset: assets/google_fonts/Lora-Regular.ttf
         - asset: assets/google_fonts/Lora-Bold.ttf
           weight: 700
     - family: roboto
       fonts:
+        - asset: assets/google_fonts/Roboto-Italic.ttf
+          style: italic
+        - asset: assets/google_fonts/Roboto-BoldItalic.ttf
+          weight: 700
+          style: italic
         - asset: assets/google_fonts/Roboto-Regular.ttf
         - asset: assets/google_fonts/Roboto-Bold.ttf
           weight: 700
     - family: notoNaskhArabic
       fonts:
+        - asset: assets/google_fonts/NotoNaskhArabic-Italic.ttf
+          style: italic
         - asset: assets/google_fonts/NotoNaskhArabic-Regular.ttf
     - family: CvContactIcons
       fonts:

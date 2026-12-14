@@ -31,6 +31,7 @@ class ExportFontSet {
     required this.italic,
     required this.boldItalic,
     this.fallback = const <pw.Font>[],
+    this.italicFallback = const <pw.Font>[],
     this.iconFont,
     this.brandFont,
     required this.familyLabel,
@@ -47,6 +48,7 @@ class ExportFontSet {
 
   /// Fonts consulted for code points missing from the primary font.
   final List<pw.Font> fallback;
+  final List<pw.Font> italicFallback;
 
   /// Human readable family name, e.g. `Inter`.
   final String familyLabel;
@@ -268,6 +270,26 @@ class GoogleFontSource implements ExportFontSource {
             'assets/google_fonts/${bundled.$2}',
           ),
         );
+        final italicAssets = cvItalicFontAssets[headingFont]!;
+        final italic = pw.Font.ttf(
+          await (_bundle ?? rootBundle).load(
+            'assets/google_fonts/${italicAssets.$1}',
+          ),
+        );
+        final boldItalic = pw.Font.ttf(
+          await (_bundle ?? rootBundle).load(
+            'assets/google_fonts/${italicAssets.$2}',
+          ),
+        );
+        final arabicItalic = !needsArabic
+            ? italic
+            : headingFont == 'notoNaskhArabic'
+            ? italic
+            : pw.Font.ttf(
+                await (_bundle ?? rootBundle).load(
+                  'assets/google_fonts/NotoNaskhArabic-Italic.ttf',
+                ),
+              );
         final arabic = !needsArabic
             ? regular
             : headingFont == 'notoNaskhArabic'
@@ -279,9 +301,10 @@ class GoogleFontSource implements ExportFontSource {
         return ExportFontSet(
           regular: regular,
           bold: bold,
-          italic: regular,
-          boldItalic: bold,
+          italic: italic,
+          boldItalic: boldItalic,
           fallback: [arabic],
+          italicFallback: [arabicItalic],
           iconFont: icon,
           brandFont: pw.Font.ttf(
             await (_bundle ?? rootBundle).load(contactBrandAsset),

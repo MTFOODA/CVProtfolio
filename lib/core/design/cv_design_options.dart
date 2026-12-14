@@ -16,6 +16,15 @@ const cvFontAssets = <String, (String, String)>{
     'NotoNaskhArabic-Regular.ttf',
   ),
 };
+const cvItalicFontAssets = <String, (String, String)>{
+  'inter': ('Inter-Italic.ttf', 'Inter-BoldItalic.ttf'),
+  'lora': ('Lora-Italic.ttf', 'Lora-BoldItalic.ttf'),
+  'roboto': ('Roboto-Italic.ttf', 'Roboto-BoldItalic.ttf'),
+  'notoNaskhArabic': (
+    'NotoNaskhArabic-Italic.ttf',
+    'NotoNaskhArabic-Italic.ttf',
+  ),
+};
 const cvIconAsset = 'assets/google_fonts/ContactIcons-Regular.ttf';
 const pointsPerMm = 72 / 25.4;
 
@@ -49,6 +58,24 @@ enum CvDesignValue {
     horizontal => d.spacing.resolvedHorizontalMargin / pointsPerMm,
     vertical => d.spacing.resolvedVerticalMargin / pointsPerMm,
   };
+  bool? italic(TypographyConfig t) => switch (this) {
+    name => t.nameItalic,
+    title => t.professionalTitleItalic,
+    section => t.sectionHeadingItalic,
+    entry => t.entryHeaderItalic,
+    date => t.dateItalic,
+    _ => null,
+  };
+  DocumentDesign applyItalic(DocumentDesign d, bool value) => d.copyWith(
+    typography: switch (this) {
+      name => d.typography.copyWith(nameItalic: value),
+      title => d.typography.copyWith(professionalTitleItalic: value),
+      section => d.typography.copyWith(sectionHeadingItalic: value),
+      entry => d.typography.copyWith(entryHeaderItalic: value),
+      date => d.typography.copyWith(dateItalic: value),
+      _ => d.typography,
+    },
+  );
   DocumentDesign apply(DocumentDesign d, double proposed) {
     final existing = read(d);
     final value = proposed.isFinite

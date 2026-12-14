@@ -201,6 +201,7 @@ class _DocumentHeader extends StatelessWidget {
 
     final nameStyle = TextStyle(
       fontFamily: typography.resolvedNameFont,
+      fontStyle: typography.nameItalic ? FontStyle.italic : FontStyle.normal,
       fontFamilyFallback: const ['notoNaskhArabic'],
       letterSpacing: typography.headingLetterSpacing,
       fontSize: typography.headingFontSize * typography.headingScale,
@@ -212,6 +213,9 @@ class _DocumentHeader extends StatelessWidget {
       fontFamily: typography.bodyFont,
       fontFamilyFallback: const ['notoNaskhArabic'],
       fontSize: typography.resolvedProfessionalTitleFontSize,
+      fontStyle: typography.professionalTitleItalic
+          ? FontStyle.italic
+          : FontStyle.normal,
       fontWeight: FontWeight.w600,
       color: Color(colors.secondary),
     );
@@ -848,6 +852,9 @@ class _SectionHeading extends StatelessWidget {
       fontFamily: typography.bodyFont,
       fontFamilyFallback: const ['notoNaskhArabic'],
       fontSize: typography.sectionTitleFontSize * typography.headingScale,
+      fontStyle: typography.sectionHeadingItalic
+          ? FontStyle.italic
+          : FontStyle.normal,
       fontWeight: FontWeight.w700,
       letterSpacing: typography.headingLetterSpacing,
       color: headingColor,
@@ -982,10 +989,14 @@ class _EntryHeading extends StatelessWidget {
     );
     final titleStyle = bodyStyle.copyWith(
       fontSize: typography.resolvedEntryHeaderFontSize,
+      fontStyle: typography.entryHeaderItalic
+          ? FontStyle.italic
+          : FontStyle.normal,
       fontWeight: FontWeight.w600,
     );
     final dateStyle = bodyStyle.copyWith(
       fontSize: typography.resolvedDateFontSize,
+      fontStyle: typography.dateItalic ? FontStyle.italic : FontStyle.normal,
       color: metadataColor,
     );
     final visibleLinks = presentation.showEntryLinkIcons

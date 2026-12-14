@@ -106,7 +106,16 @@ class PdfStyle {
     double? letterSpacing,
     double? height,
   }) => pw.TextStyle(
-    font: bold ? fonts.bold : (italic ? fonts.italic : fonts.regular),
+    font: bold
+        ? (italic ? fonts.boldItalic : fonts.bold)
+        : (italic ? fonts.italic : fonts.regular),
+    fontNormal: fonts.regular,
+    fontBold: fonts.bold,
+    fontItalic: fonts.italic,
+    fontBoldItalic: fonts.boldItalic,
+    fontFallback: italic && fonts.italicFallback.isNotEmpty
+        ? fonts.italicFallback
+        : fonts.fallback,
     fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
     fontStyle: italic ? pw.FontStyle.italic : pw.FontStyle.normal,
     fontSize: size ?? typography.bodyFontSize,
@@ -120,6 +129,7 @@ class PdfStyle {
   /// Style for a section heading.
   pw.TextStyle sectionStyle() => style(
     bold: true,
+    italic: typography.sectionHeadingItalic,
     size: typography.sectionTitleFontSize * typography.headingScale,
     color: ats ? accentColor : headingColor,
     letterSpacing: typography.headingLetterSpacing,
@@ -130,11 +140,20 @@ class PdfStyle {
   pw.TextStyle nameStyle() =>
       style(
         bold: true,
+        italic: typography.nameItalic,
         size: typography.headingFontSize * typography.headingScale,
         color: headingColor,
         height: typography.headingLineHeight,
         letterSpacing: typography.headingLetterSpacing,
       ).copyWith(
+        font: typography.nameItalic
+            ? (nameFonts ?? fonts).boldItalic
+            : (nameFonts ?? fonts).bold,
+        fontFallback:
+            typography.nameItalic &&
+                (nameFonts ?? fonts).italicFallback.isNotEmpty
+            ? (nameFonts ?? fonts).italicFallback
+            : (nameFonts ?? fonts).fallback,
         fontNormal: (nameFonts ?? fonts).regular,
         fontBold: (nameFonts ?? fonts).bold,
         fontItalic: (nameFonts ?? fonts).italic,
@@ -144,20 +163,27 @@ class PdfStyle {
   /// Style for the professional title under the name.
   pw.TextStyle subtitleStyle() => style(
     bold: true,
+    italic: typography.professionalTitleItalic,
     size: typography.resolvedProfessionalTitleFontSize,
     color: secondaryColor,
   );
 
   /// Style for an entry heading such as a job title.
-  pw.TextStyle entryStyle() =>
-      style(bold: true, size: typography.resolvedEntryHeaderFontSize);
+  pw.TextStyle entryStyle() => style(
+    bold: true,
+    italic: typography.entryHeaderItalic,
+    size: typography.resolvedEntryHeaderFontSize,
+  );
 
   /// Style for supporting text under an entry.
   pw.TextStyle metaStyle() =>
       style(size: typography.bodyFontSize, color: secondaryColor);
 
-  pw.TextStyle dateStyle() =>
-      style(size: typography.resolvedDateFontSize, color: secondaryColor);
+  pw.TextStyle dateStyle() => style(
+    italic: typography.dateItalic,
+    size: typography.resolvedDateFontSize,
+    color: secondaryColor,
+  );
 
   /// Applies the configured casing to a section heading.
   String sectionTitle(String title) =>

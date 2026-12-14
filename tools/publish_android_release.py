@@ -23,6 +23,8 @@ def main():
     digest = hashlib.sha256(raw).hexdigest()
     version = next(line.split(':', 1)[1].strip() for line in Path('pubspec.yaml').read_text().splitlines() if line.startswith('version:'))
     tag = 'v' + version.split('+')[0]
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    assert not subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip(), 'Commit the release source before publishing'
     repo = 'MTFOODA/CVProtfolio'
     asset_name = 'cv-portfolio-builder.apk'
     credentials = subprocess.run(
@@ -51,19 +53,20 @@ def main():
             raise
         release = api(f'/repos/{repo}/releases', {
             'tag_name': tag,
-            'target_commitish': 'main',
+            'target_commitish': commit,
             'name': f'CV & Portfolio Builder — Android {version}',
             'draft': True,
             'prerelease': False,
             'body': (
                 'Direct Android APK download for CV & Portfolio Builder.\n\n'
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
-                'Applies the approved modern CV monogram to the application and platform icons. '
-                'Includes the simplified Home screen and the CV preview state fix from 1.0.3. '
-                'Existing portfolio pages, sharing and exports are retained.\n\n'
-                'Build provenance: compiled from the current local development workspace. '
-                'The Git tag identifies the repository baseline; the APK also includes local '
-                'changes that have not yet been committed to that baseline. '
+                'CVs now use a single full-width section order. '
+                'Name letter spacing is directly available in Spacing. '
+                'Independent italic controls cover the name, professional title, section headings, '
+                'entry headings, and dates/location in preview, PDF and Word. '
+                'Includes offline italic font files, bulleted skill/language columns, '
+                'improved CV import and the on-device CV writing assistant.\n\n'
+                f'Build provenance: compiled from committed source `{commit}`. '
                 'The project\'s existing Android signing configuration is retained.'
             ),
         }, 'POST')

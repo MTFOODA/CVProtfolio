@@ -280,6 +280,8 @@ class DocumentExporter {
     final assets = <String>{
       for (final id in families)
         if (cvFontAssets[id] case final pair?) ...[pair.$1, pair.$2],
+      for (final id in families)
+        if (cvItalicFontAssets[id] case final pair?) ...[pair.$1, pair.$2],
       if (resolved.design.presentation.showContactIcons) ...[
         'ContactIcons-Regular.ttf',
         'ContactBrands-Regular.ttf',

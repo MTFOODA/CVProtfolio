@@ -1,8 +1,8 @@
 /// Starting templates for CV and portfolio documents.
 ///
 /// A template is a [DocumentDesign] factory. Users can customise the result
-/// freely and reset back to the template at any time; templates are starting
-/// points, never restrictions.
+/// and reset it back to the template. CV sections always use one column;
+/// portfolio templates retain their independent layout choices.
 library;
 
 import 'package:cv_portfolio_maker/core/design/template_definitions.dart';
@@ -93,8 +93,10 @@ DesignTemplate templateById(String id) => builtinTemplates.firstWhere(
 );
 
 /// Builds a fresh [DocumentDesign] for a template and document type.
-DocumentDesign designForTemplate(String templateId, DocumentType type) =>
-    templateById(templateId).build(type);
+DocumentDesign designForTemplate(String templateId, DocumentType type) {
+  final design = templateById(templateId).build(type);
+  return type == DocumentType.cv ? design.asSingleColumn() : design;
+}
 
 /// The default section order applied to new documents.
 List<SectionConfig> defaultSections({required bool isPortfolio}) {

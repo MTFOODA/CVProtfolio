@@ -58,17 +58,45 @@ class CvDesignControls extends StatelessWidget {
         DesignCard(
           title: 'Font Size',
           children: [
-            for (final control in CvDesignValue.values.take(6))
+            for (final control in CvDesignValue.values.take(6)) ...[
               DesignNumberControl(
                 control: control,
                 design: design,
                 onChanged: onChanged,
               ),
+              if (control.italic(t) case final bool value)
+                CheckboxListTile(
+                  key: ValueKey('cv-italic:${control.name}'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const UiText('Italic'),
+                  value: value,
+                  onChanged: (value) {
+                    if (value != null) {
+                      onChanged(control.applyItalic(design, value));
+                    }
+                  },
+                ),
+            ],
           ],
         ),
         DesignCard(
           title: 'Spacing',
           children: [
+            const DesignLabel('Name letter spacing'),
+            Slider(
+              key: const ValueKey('cv-name-letter-spacing'),
+              value: t.headingLetterSpacing.clamp(0, 2),
+              min: 0,
+              max: 2,
+              divisions: 20,
+              label: t.headingLetterSpacing.toStringAsFixed(1),
+              onChanged: (value) => onChanged(
+                design.copyWith(
+                  typography: t.copyWith(headingLetterSpacing: value),
+                ),
+              ),
+            ),
             for (final control in CvDesignValue.values.skip(6))
               DesignNumberControl(
                 control: control,
@@ -216,30 +244,6 @@ class CvDesignControls extends StatelessWidget {
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ExpansionTile(
-              key: const PageStorageKey('cv-header-advanced'),
-              tilePadding: EdgeInsets.zero,
-              title: const UiText(
-                'Advanced Settings',
-                style: TextStyle(fontSize: 13),
-              ),
-              children: [
-                const UiText('Name letter spacing'),
-                Slider(
-                  value: t.headingLetterSpacing.clamp(0, 2),
-                  min: 0,
-                  max: 2,
-                  divisions: 20,
-                  label: t.headingLetterSpacing.toStringAsFixed(1),
-                  onChanged: (value) => onChanged(
-                    design.copyWith(
-                      typography: t.copyWith(headingLetterSpacing: value),
-                    ),
-                  ),
-                ),
               ],
             ),
           ],

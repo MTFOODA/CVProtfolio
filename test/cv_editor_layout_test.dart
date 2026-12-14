@@ -353,7 +353,6 @@ void main() {
             .map((c) => c.title),
         [
           'Document title',
-          'Layout',
           'Change section layout',
           'Font',
           'Font Size',
@@ -367,6 +366,8 @@ void main() {
       );
       expect(find.text('Current style'), findsNothing);
       expect(find.text('Document layout & sections'), findsNothing);
+      expect(find.widgetWithText(DesignCard, 'Layout'), findsNothing);
+      expect(find.byType(SegmentedButton<LayoutMode>), findsNothing);
       final order = find.widgetWithText(DesignCard, 'Change section layout');
       await tester.ensureVisible(order);
       expect(

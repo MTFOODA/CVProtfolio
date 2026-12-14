@@ -309,9 +309,9 @@ void main() {
       // The ATS design is normalised to one column ...
       expect(resolved.design.layoutMode, LayoutMode.one);
       expect(resolved.design.presentation.avatarShape, AvatarShape.hidden);
-      // ... while the saved design is untouched.
-      expect(document.design.layoutMode, LayoutMode.two);
-      expect(document.design.sections[0].slot, ColumnSlot.left);
+      // CV documents also normalise legacy column layouts before saving.
+      expect(document.design.layoutMode, LayoutMode.one);
+      expect(document.design.sections[0].slot, ColumnSlot.fullWidth);
 
       final result = await exporter.export(
         document: document,
@@ -551,10 +551,11 @@ void main() {
     });
 
     test(
-      'an ATS export of a multi-column design explains the change',
+      'an ATS export of a multi-column portfolio explains the change',
       () async {
         final result = await offlineExporter().validate(
           document: buildDocument(
+            type: DocumentType.portfolio,
             design: const DocumentDesign(
               layoutMode: LayoutMode.two,
               sections: [SectionConfig(id: 'skills', kind: SectionKind.skills)],
@@ -898,6 +899,7 @@ void main() {
 
       final validation = await offlineExporter().validate(
         document: buildDocument(
+          type: DocumentType.portfolio,
           design: const DocumentDesign(
             layoutMode: LayoutMode.two,
             sections: [

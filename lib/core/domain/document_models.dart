@@ -137,6 +137,11 @@ class TypographyConfig {
     this.headingLineHeight = 1.2,
     this.uppercaseSectionTitles = false,
     this.headingLetterSpacing = 0.2,
+    this.nameItalic = false,
+    this.professionalTitleItalic = false,
+    this.sectionHeadingItalic = false,
+    this.entryHeaderItalic = false,
+    this.dateItalic = false,
   });
 
   final String headingFont;
@@ -165,6 +170,11 @@ class TypographyConfig {
   final double headingLineHeight;
   final bool uppercaseSectionTitles;
   final double headingLetterSpacing;
+  final bool nameItalic;
+  final bool professionalTitleItalic;
+  final bool sectionHeadingItalic;
+  final bool entryHeaderItalic;
+  final bool dateItalic;
 
   TypographyConfig copyWith({
     String? headingFont,
@@ -181,6 +191,11 @@ class TypographyConfig {
     double? headingLineHeight,
     bool? uppercaseSectionTitles,
     double? headingLetterSpacing,
+    bool? nameItalic,
+    bool? professionalTitleItalic,
+    bool? sectionHeadingItalic,
+    bool? entryHeaderItalic,
+    bool? dateItalic,
   }) => TypographyConfig(
     headingFont: headingFont ?? this.headingFont,
     bodyFont: bodyFont ?? this.bodyFont,
@@ -198,6 +213,12 @@ class TypographyConfig {
     uppercaseSectionTitles:
         uppercaseSectionTitles ?? this.uppercaseSectionTitles,
     headingLetterSpacing: headingLetterSpacing ?? this.headingLetterSpacing,
+    nameItalic: nameItalic ?? this.nameItalic,
+    professionalTitleItalic:
+        professionalTitleItalic ?? this.professionalTitleItalic,
+    sectionHeadingItalic: sectionHeadingItalic ?? this.sectionHeadingItalic,
+    entryHeaderItalic: entryHeaderItalic ?? this.entryHeaderItalic,
+    dateItalic: dateItalic ?? this.dateItalic,
   );
 
   factory TypographyConfig.fromJson(
@@ -220,6 +241,11 @@ class TypographyConfig {
     uppercaseSectionTitles: json['uppercaseSectionTitles'] as bool? ?? false,
     headingLetterSpacing:
         (json['headingLetterSpacing'] as num?)?.toDouble() ?? 0.2,
+    nameItalic: json['nameItalic'] as bool? ?? false,
+    professionalTitleItalic: json['professionalTitleItalic'] as bool? ?? false,
+    sectionHeadingItalic: json['sectionHeadingItalic'] as bool? ?? false,
+    entryHeaderItalic: json['entryHeaderItalic'] as bool? ?? false,
+    dateItalic: json['dateItalic'] as bool? ?? false,
   );
 
   Map<String, dynamic> toJson() => {
@@ -237,6 +263,11 @@ class TypographyConfig {
     'headingLineHeight': headingLineHeight,
     'uppercaseSectionTitles': uppercaseSectionTitles,
     'headingLetterSpacing': headingLetterSpacing,
+    'nameItalic': nameItalic,
+    'professionalTitleItalic': professionalTitleItalic,
+    'sectionHeadingItalic': sectionHeadingItalic,
+    'entryHeaderItalic': entryHeaderItalic,
+    'dateItalic': dateItalic,
   };
 }
 
@@ -811,6 +842,21 @@ extension DocumentDesignX on DocumentDesign {
   /// Sections assigned to the right column.
   List<SectionConfig> get rightSections =>
       visibleSections.where((s) => s.slot == ColumnSlot.right).toList();
+
+  /// Full-width sections in their saved order, preserving every other setting.
+  DocumentDesign asSingleColumn() {
+    if (layoutMode == LayoutMode.one &&
+        sections.every((s) => s.slot == ColumnSlot.fullWidth)) {
+      return this;
+    }
+    return copyWith(
+      layoutMode: LayoutMode.one,
+      sections: [
+        for (final section in sections)
+          section.copyWith(slot: ColumnSlot.fullWidth),
+      ],
+    );
+  }
 
   /// `true` when the layout uses two columns.
   bool get usesTwoColumns =>

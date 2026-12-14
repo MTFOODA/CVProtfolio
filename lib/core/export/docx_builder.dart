@@ -240,6 +240,9 @@ String _paragraph(
       : _run(
           text,
           rtl: rtl,
+          italic: line.role == 'entryMeta'
+              ? design.typography.dateItalic
+              : null,
           size: line.role == 'entryMeta'
               ? design.typography.resolvedDateFontSize
               : null,
@@ -273,10 +276,12 @@ String _run(
   String text, {
   required bool rtl,
   bool bold = false,
+  bool? italic,
   double? size,
   String? color,
 }) =>
     '<w:r><w:rPr>${rtl ? '<w:rtl/>' : ''}${bold ? '<w:b/><w:bCs/>' : ''}'
+    '${italic == null ? '' : '<w:i w:val="${italic ? 1 : 0}"/><w:iCs w:val="${italic ? 1 : 0}"/>'}'
     '${size == null ? '' : '<w:sz w:val="${(size * 2).round()}"/><w:szCs w:val="${(size * 2).round()}"/>'}'
     '${color == null ? '' : '<w:color w:val="$color"/>'}</w:rPr>'
     '<w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>';
@@ -355,18 +360,19 @@ String _styles(DocumentDesign d) {
     double pt, {
     String? font,
     String extra = '',
+    bool italic = false,
     String paragraph = '',
   }) =>
       '<w:style w:type="paragraph" w:styleId="$id"><w:name w:val="$id"/><w:basedOn w:val="Normal"/>'
-      '<w:pPr><w:keepNext/>$paragraph</w:pPr><w:rPr><w:b/><w:bCs/>${fonts(font ?? t.bodyFont)}${size(pt)}$extra</w:rPr></w:style>';
+      '<w:pPr><w:keepNext/>$paragraph</w:pPr><w:rPr><w:b/><w:bCs/><w:i w:val="${italic ? 1 : 0}"/><w:iCs w:val="${italic ? 1 : 0}"/>${fonts(font ?? t.bodyFont)}${size(pt)}$extra</w:rPr></w:style>';
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="$_w">'
       '<w:docDefaults><w:rPrDefault><w:rPr>${fonts(t.bodyFont)}${size(t.bodyFontSize)}<w:color w:val="${_hex(d.colors.bodyText)}"/>'
       '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="${(s.paragraphSpacing * 20).round()}" w:line="${(t.bodyLineHeight * 240).round()}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
-      '${style('Title', t.headingFontSize * t.headingScale, font: t.resolvedNameFont, extra: '<w:spacing w:val="${(t.headingLetterSpacing * 20).round()}"/>', paragraph: '<w:spacing w:after="${(s.itemSpacing * 10).round()}"/>')}'
-      '${style('ProfessionalTitle', t.resolvedProfessionalTitleFontSize)}'
-      '${style('Heading1', t.sectionTitleFontSize * t.headingScale, paragraph: '<w:spacing w:before="${(s.sectionSpacing * 20).round()}" w:after="${(s.itemSpacing * 10).round()}"/><w:outlineLvl w:val="0"/>')}'
-      '${style('Heading2', t.resolvedEntryHeaderFontSize, paragraph: '<w:spacing w:before="${(s.itemSpacing * 20).round()}"/><w:outlineLvl w:val="1"/>')}'
+      '${style('Title', t.headingFontSize * t.headingScale, font: t.resolvedNameFont, italic: t.nameItalic, extra: '<w:spacing w:val="${(t.headingLetterSpacing * 20).round()}"/>', paragraph: '<w:spacing w:after="${(s.itemSpacing * 10).round()}"/>')}'
+      '${style('ProfessionalTitle', t.resolvedProfessionalTitleFontSize, italic: t.professionalTitleItalic)}'
+      '${style('Heading1', t.sectionTitleFontSize * t.headingScale, italic: t.sectionHeadingItalic, paragraph: '<w:spacing w:before="${(s.sectionSpacing * 20).round()}" w:after="${(s.itemSpacing * 10).round()}"/><w:outlineLvl w:val="0"/>')}'
+      '${style('Heading2', t.resolvedEntryHeaderFontSize, italic: t.entryHeaderItalic, paragraph: '<w:spacing w:before="${(s.itemSpacing * 20).round()}"/><w:outlineLvl w:val="1"/>')}'
       '</w:styles>';
 }
 
@@ -386,6 +392,7 @@ String _identityLine(
   return '<w:p><w:pPr><w:pStyle w:val="Title"/><w:keepNext/>${rtl ? '<w:bidi/>' : ''}<w:jc w:val="$align"/></w:pPr>'
       '${_run(name.text, rtl: rtl)}${_run('  ', rtl: rtl)}'
       '<w:r><w:rPr><w:rFonts w:ascii="$body" w:hAnsi="$body" w:cs="Noto Naskh Arabic"/>'
+      '<w:i w:val="${d.typography.professionalTitleItalic ? 1 : 0}"/><w:iCs w:val="${d.typography.professionalTitleItalic ? 1 : 0}"/>'
       '<w:spacing w:val="0"/><w:sz w:val="$size"/><w:szCs w:val="$size"/>${rtl ? '<w:rtl/>' : ''}'
       '</w:rPr><w:t xml:space="preserve">${escapeXml(title.text)}</w:t></w:r></w:p>';
 }
@@ -548,8 +555,15 @@ void _embedFonts(Archive archive, Map<String, Uint8List> files) {
       _ => cvFontNames[entry.key]!,
     };
     fonts.write('<w:font w:name="${escapeXml(family)}">');
-    for (final weight in [0, 1]) {
-      final file = weight == 0 ? entry.value.$1 : entry.value.$2;
+    final italic = cvItalicFontAssets[entry.key];
+    final faces = <String, String>{
+      'Regular': entry.value.$1,
+      'Bold': entry.value.$2,
+      if (italic != null) 'Italic': italic.$1,
+      if (italic != null) 'BoldItalic': italic.$2,
+    };
+    for (final face in faces.entries) {
+      final file = face.value;
       final data = files[file];
       if (data == null) continue;
       final guid = const Uuid().v4().toUpperCase();
@@ -565,9 +579,7 @@ void _embedFonts(Archive archive, Map<String, Uint8List> files) {
       final id = 'rIdFont${++index}';
       final path = 'fonts/font$index.odttf';
       archive.addFile(ArchiveFile('word/$path', bytes.length, bytes));
-      fonts.write(
-        '<w:embed${weight == 0 ? 'Regular' : 'Bold'} r:id="$id" w:fontKey="{$guid}"/>',
-      );
+      fonts.write('<w:embed${face.key} r:id="$id" w:fontKey="{$guid}"/>');
       rels.write(
         '<Relationship Id="$id" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="$path"/>',
       );

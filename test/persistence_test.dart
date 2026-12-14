@@ -40,42 +40,45 @@ void main() {
   // --------------------------------------------------------------- documents
 
   group('document persistence', () {
-    test('a saved layout configuration is restored after a restart', () async {
-      final design = DocumentDesign(
-        layoutMode: LayoutMode.mix,
-        templateId: 'creative',
-        sections: const [
-          SectionConfig(
-            id: 'experience',
-            kind: SectionKind.experience,
-            slot: ColumnSlot.left,
-            visible: false,
-            customTitle: 'Work',
-          ),
-          SectionConfig(id: 'pb', kind: SectionKind.pageBreak),
-        ],
-        spacing: const SpacingConfig(leftColumnRatio: 0.6, columnGap: 22),
-        colors: const ColorConfig(accent: 0xFF00FF00),
-      );
+    test(
+      'CV layouts use one column after restart and retain all other settings',
+      () async {
+        final design = DocumentDesign(
+          layoutMode: LayoutMode.mix,
+          templateId: 'creative',
+          sections: const [
+            SectionConfig(
+              id: 'experience',
+              kind: SectionKind.experience,
+              slot: ColumnSlot.left,
+              visible: false,
+              customTitle: 'Work',
+            ),
+            SectionConfig(id: 'pb', kind: SectionKind.pageBreak),
+          ],
+          spacing: const SpacingConfig(leftColumnRatio: 0.6, columnGap: 22),
+          colors: const ColorConfig(accent: 0xFF00FF00),
+        );
 
-      await backend.saveDocument(makeDoc(id: 'd1', design: design));
+        await backend.saveDocument(makeDoc(id: 'd1', design: design));
 
-      // Simulate an app restart by opening a new backend over the same files.
-      final reopened = LocalBackend(LocalStore.forDirectory(dir));
-      final loaded = await reopened.loadDocument('d1', 'user-1');
+        // Simulate an app restart by opening a new backend over the same files.
+        final reopened = LocalBackend(LocalStore.forDirectory(dir));
+        final loaded = await reopened.loadDocument('d1', 'user-1');
 
-      expect(loaded, isNotNull);
-      expect(loaded!.design.layoutMode, LayoutMode.mix);
-      expect(loaded.design.templateId, 'creative');
-      expect(loaded.design.spacing.leftColumnRatio, 0.6);
-      expect(loaded.design.spacing.columnGap, 22);
-      expect(loaded.design.colors.accent, 0xFF00FF00);
-      expect(loaded.design.sections.map((s) => s.id), ['experience', 'pb']);
-      expect(loaded.design.sections.first.slot, ColumnSlot.left);
-      expect(loaded.design.sections.first.visible, isFalse);
-      expect(loaded.design.sections.first.customTitle, 'Work');
-      expect(loaded.design.sections.last.isPageBreak, isTrue);
-    });
+        expect(loaded, isNotNull);
+        expect(loaded!.design.layoutMode, LayoutMode.one);
+        expect(loaded.design.templateId, 'creative');
+        expect(loaded.design.spacing.leftColumnRatio, 0.6);
+        expect(loaded.design.spacing.columnGap, 22);
+        expect(loaded.design.colors.accent, 0xFF00FF00);
+        expect(loaded.design.sections.map((s) => s.id), ['experience', 'pb']);
+        expect(loaded.design.sections.first.slot, ColumnSlot.fullWidth);
+        expect(loaded.design.sections.first.visible, isFalse);
+        expect(loaded.design.sections.first.customTitle, 'Work');
+        expect(loaded.design.sections.last.isPageBreak, isTrue);
+      },
+    );
 
     test('editing one document leaves the others untouched', () async {
       await backend.saveDocument(makeDoc(id: 'd1', title: 'First'));
@@ -101,7 +104,7 @@ void main() {
 
         final loaded = await backend.loadDocument('d1', 'user-1');
         expect(loaded!.design.templateId, 'modern');
-        expect(loaded.design.layoutMode, LayoutMode.two);
+        expect(loaded.design.layoutMode, LayoutMode.one);
         expect(loaded.design.colors.accent, design.colors.accent);
       },
     );

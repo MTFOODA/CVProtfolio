@@ -473,10 +473,6 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
             ),
           ],
         ),
-        DesignCard(
-          title: context.tr('layout'),
-          children: [_buildLayoutControls(context)],
-        ),
         if (populated.isNotEmpty)
           DesignCard(
             title: context.tr('sectionLayout'),

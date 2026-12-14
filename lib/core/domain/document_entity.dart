@@ -15,7 +15,7 @@ class CvDocument {
     required this.ownerId,
     required this.title,
     this.type = DocumentType.cv,
-    this.design = const DocumentDesign(),
+    this._design = const DocumentDesign(),
     this.includedProjectIds,
     this.profileSnapshot,
     this.shareMode = ShareMode.privateDraft,
@@ -36,8 +36,12 @@ class CvDocument {
   final String title;
   final DocumentType type;
 
-  /// Section + design configuration.
-  final DocumentDesign design;
+  final DocumentDesign _design;
+
+  /// CV sections always follow one full-width reading order, including legacy
+  /// documents. Portfolio documents retain their independent layout choices.
+  DocumentDesign get design =>
+      type == DocumentType.cv ? _design.asSingleColumn() : _design;
 
   /// Profile entry ids this document includes. `null` means "all visible".
   final List<String>? includedProjectIds;

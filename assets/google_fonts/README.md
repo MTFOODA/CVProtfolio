@@ -1,5 +1,13 @@
 # Bundled fonts
 
+Italic faces for Inter, Lora and Roboto use the same redistributable sources
+as `printing` 5.15.1's `PdfGoogleFonts` loaders. Their source URLs are pinned in
+`tools/prepare_italic_fonts.py`; the existing family licences apply.
+`NotoNaskhArabic-Italic.ttf` is a documented modified copy of the bundled
+regular face: outlines have a 12-degree oblique transform and italic metadata.
+Its original Noto copyright and `NotoNaskhArabic-OFL.txt` remain included.
+The checkbox selects an actual embedded face in PDF and Word, including offline.
+
 ## `NotoNaskhArabic-Regular.ttf`
 
 Arabic text needs a font with the shaped presentation forms (U+FExx) that
