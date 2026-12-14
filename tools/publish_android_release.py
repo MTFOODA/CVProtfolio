@@ -43,7 +43,9 @@ def main():
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/vnd.android.package-archive' if binary else 'application/json',
         })
-        with urlopen(request, timeout=120) as response:
+        # A universal APK can take several minutes on a slow uplink. The API
+        # metadata requests still use a short timeout.
+        with urlopen(request, timeout=1800 if binary else 120) as response:
             return json.load(response)
 
     try:
@@ -71,9 +73,24 @@ def main():
             ),
         }, 'POST')
     asset = next((item for item in release['assets'] if item['name'] == asset_name), None)
+    if asset is not None and release['draft'] and asset['state'] == 'starter':
+        # GitHub can retain an incomplete placeholder after an interrupted
+        # upload. Only discard that unpublished placeholder, never a valid APK.
+        request = Request(
+            f'https://api.github.com/repos/{repo}/releases/assets/{asset["id"]}',
+            method='DELETE', headers={
+                'Authorization': 'Bearer ' + token,
+                'User-Agent': 'CVPortfolio-Release/1.0',
+                'Accept': 'application/vnd.github+json',
+            },
+        )
+        with urlopen(request, timeout=120) as response:
+            assert response.status == 204
+        asset = None
     if asset is None:
         assert release['draft'], 'Refusing to change assets of a published release'
         upload = release['upload_url'].split('{', 1)[0] + '?name=' + asset_name
+        print(f'Uploading {tag} APK ({len(raw):,} bytes)...', flush=True)
         asset = api(upload, raw, 'POST', binary=True)
     assert asset['state'] == 'uploaded' and asset['size'] == len(raw)
     assert asset.get('digest') == 'sha256:' + digest, 'Remote artifact does not match this APK'
