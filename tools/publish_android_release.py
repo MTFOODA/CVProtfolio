@@ -37,15 +37,29 @@ def main():
 
     def api(path, data=None, method=None, binary=False):
         url = path if path.startswith('https://uploads.github.com/') else 'https://api.github.com' + path
+        if binary:
+            # Stream large APKs with the Windows TLS client rather than one
+            # blocking Python SSL write. Pass authentication on stdin so the
+            # token never appears in process arguments or temporary files.
+            upload = subprocess.run(
+                ['curl.exe', '--config', '-', '--silent', '--show-error',
+                 '--fail-with-body', '--connect-timeout', '30', '--max-time', '1800',
+                 '--request', 'POST', '--header', 'Content-Type: application/vnd.android.package-archive',
+                 '--header', 'Accept: application/vnd.github+json',
+                 '--data-binary', '@' + str(apk), '--url', url],
+                input='header = ' + json.dumps('Authorization: Bearer ' + token) + '\n',
+                text=True, capture_output=True,
+            )
+            if upload.returncode:
+                raise RuntimeError(f'APK upload failed: {upload.stderr.strip()}')
+            return json.loads(upload.stdout)
         request = Request(url, method=method, data=data if binary or data is None else json.dumps(data).encode(), headers={
             'Authorization': 'Bearer ' + token,
             'User-Agent': 'CVPortfolio-Release/1.0',
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/vnd.android.package-archive' if binary else 'application/json',
         })
-        # A universal APK can take several minutes on a slow uplink. The API
-        # metadata requests still use a short timeout.
-        with urlopen(request, timeout=1800 if binary else 120) as response:
+        with urlopen(request, timeout=120) as response:
             return json.load(response)
 
     try:
