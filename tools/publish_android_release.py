@@ -62,11 +62,11 @@ def main():
         with urlopen(request, timeout=120) as response:
             return json.load(response)
 
-    try:
-        release = api(f'/repos/{repo}/releases/tags/{tag}')
-    except HTTPError as error:
-        if error.code != 404:
-            raise
+    releases = api(f'/repos/{repo}/releases?per_page=100')
+    matches = [r for r in releases if r['tag_name'] == tag]
+    if matches:
+        release = max(matches, key=lambda r: r['id'])
+    else:
         release = api(f'/repos/{repo}/releases', {
             'tag_name': tag,
             'target_commitish': commit,

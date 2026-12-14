@@ -40,7 +40,8 @@ def main():
         with urlopen(req, timeout=600) as response:
             return None if response.status == 204 else json.load(response)
 
-    release = api(f'/repos/{repo}/releases/tags/{tag}')
+    releases = api(f'/repos/{repo}/releases?per_page=100')
+    release = max((r for r in releases if r['tag_name'] == tag), key=lambda r: r['id'])
     assert release['draft'], 'Only unpublished draft releases can be assembled'
     assets = api(f'/repos/{repo}/releases/{release["id"]}/assets?per_page=100')
     parts = []

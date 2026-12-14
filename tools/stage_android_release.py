@@ -38,7 +38,10 @@ def main():
         with urlopen(req, timeout=120) as response:
             return None if response.status == 204 else json.load(response)
 
-    release = api(f'/repos/{repo}/releases/tags/{tag}')
+    releases = api(f'/repos/{repo}/releases?per_page=100')
+    matches = [r for r in releases if r['tag_name'] == tag]
+    assert matches, 'Create the draft release before staging the APK'
+    release = max(matches, key=lambda r: r['id'])
     assert release['draft'], 'Refusing to stage parts in a published release'
     part_size = 4 * 1024 * 1024
     count = (len(packed) + part_size - 1) // part_size
