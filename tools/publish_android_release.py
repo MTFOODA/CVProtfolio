@@ -42,9 +42,10 @@ def main():
             # blocking Python SSL write. Pass authentication on stdin so the
             # token never appears in process arguments or temporary files.
             upload = subprocess.run(
-                ['curl.exe', '--config', '-', '--silent', '--show-error',
+                ['curl.exe', '--config', '-', '--http1.1', '--silent', '--show-error',
                  '--fail-with-body', '--connect-timeout', '30', '--max-time', '1800',
-                 '--request', 'POST', '--header', 'Content-Type: application/vnd.android.package-archive',
+                 '--request', 'POST', '--header', 'Expect:',
+                 '--header', 'Content-Type: application/vnd.android.package-archive',
                  '--header', 'Accept: application/vnd.github+json',
                  '--data-binary', '@' + str(apk), '--url', url],
                 input='header = ' + json.dumps('Authorization: Bearer ' + token) + '\n',
