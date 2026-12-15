@@ -103,6 +103,15 @@ GoRouter buildRouter({
         ),
         routes: [
           GoRoute(
+            path: 'job-match',
+            builder: (context, state) => accountScreen(
+              (owner) => DashboardScreen(
+                key: ValueKey('job-match:$owner'),
+                jobMatchRoute: true,
+              ),
+            ),
+          ),
+          GoRoute(
             path: 'profile',
             builder: (context, state) => accountScreen(
               (owner) => ProfileScreen(key: ValueKey('profile:$owner')),

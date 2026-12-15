@@ -267,6 +267,24 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
   }
 
   @override
+  void didUpdateWidget(CvBuilderWizardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A saved CV can be updated by the job assistant while this retained tab
+    // is inactive. Refresh only when there is no unfinished local work.
+    if (!oldWidget.active &&
+        widget.active &&
+        !_loading &&
+        !_saving &&
+        !_hasDraftChanges &&
+        _document != null &&
+        _backend != null) {
+      unawaited(
+        _refreshSavedDocument(preserveUnsaved: true).catchError((Object _) {}),
+      );
+    }
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (widget.importDraft && state != AppLifecycleState.resumed && !_saving) {
       // Flush recent edits before Android suspends the app, even when the
@@ -572,9 +590,11 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
     ref.invalidate(documentsProvider);
   }
 
-  Future<void> _refreshSavedDocument() async {
+  Future<void> _refreshSavedDocument({bool preserveUnsaved = false}) async {
     final saved = await _backend!.loadDocument(_document!.id, _profile!.id);
-    if (!mounted || saved == null) return;
+    if (!mounted || saved == null || preserveUnsaved && _hasDraftChanges) {
+      return;
+    }
     _hydrating = true;
     _document = saved;
     _profile = saved.profileSnapshot ?? _profile;
@@ -594,6 +614,13 @@ class _CvBuilderWizardScreenState extends ConsumerState<CvBuilderWizardScreen>
       }
     }
     _hydrateControllers();
+    if (_customSectionId != null &&
+        !_profile!.customSections.any(
+          (section) => section.id == _customSectionId,
+        )) {
+      _customSectionId = null;
+      _currentStep = _WizardStep.review;
+    }
     _hydrating = false;
     setState(() {});
   }

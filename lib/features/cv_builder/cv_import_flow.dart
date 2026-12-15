@@ -29,8 +29,9 @@ const _importExtensions = ['pdf', 'docx', 'txt', 'png', 'jpg', 'jpeg'];
 Future<void> runCvImport(
   BuildContext context,
   WidgetRef ref,
-  String userId,
-) async {
+  String userId, {
+  VoidCallback? onWizardClosed,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -162,7 +163,11 @@ Future<void> runCvImport(
     );
     if (context.mounted) ref.invalidate(importDraftProvider(userId));
     if (context.mounted) {
-      context.push('/wizard/import');
+      unawaited(
+        context
+            .push<void>('/wizard/import')
+            .then((_) => onWizardClosed?.call()),
+      );
       if (parsed.warnings.isNotEmpty) {
         messenger.showSnackBar(
           SnackBar(

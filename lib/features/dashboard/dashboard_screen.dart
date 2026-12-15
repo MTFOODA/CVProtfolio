@@ -24,13 +24,20 @@ import 'package:cv_portfolio_maker/features/cv_builder/cv_import_flow.dart';
 
 import 'package:cv_portfolio_maker/features/settings/settings_screen.dart';
 
+import '../job_match/job_match_screen.dart';
+
 /// Landing surface for authenticated users.
 ///
 /// A fixed bottom navigation switches between Home, Build CV, Portfolio and
 /// Settings while each tab keeps its own state.
 class DashboardScreen extends ConsumerStatefulWidget {
-  const DashboardScreen({super.key, this.settingsRoute = false});
+  const DashboardScreen({
+    super.key,
+    this.settingsRoute = false,
+    this.jobMatchRoute = false,
+  });
   final bool settingsRoute;
+  final bool jobMatchRoute;
 
   @override
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
@@ -39,7 +46,11 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
-    final tab = widget.settingsRoute ? 3 : ref.watch(dashboardTabProvider);
+    final tab = widget.settingsRoute
+        ? 3
+        : widget.jobMatchRoute
+        ? 4
+        : ref.watch(dashboardTabProvider);
     return AppNavigationShell(
       body: AppContentTransition(
         identity: tab,
@@ -50,6 +61,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             CvBuilderWizardScreen(active: tab == 1),
             const SizedBox.shrink(),
             tab == 3 ? const SettingsScreen() : const SizedBox.shrink(),
+            JobMatchScreen(active: tab == 4),
           ],
         ),
       ),
@@ -61,7 +73,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           context.go('/settings');
         } else {
           ref.read(dashboardTabProvider.notifier).select(value);
-          if (widget.settingsRoute) context.go('/');
+          if (widget.settingsRoute || widget.jobMatchRoute) context.go('/');
           final userId = ref.read(sessionProvider2).value?.id;
           if (value == 0 && userId != null) {
             ref.invalidate(sharesProvider(userId));
@@ -89,6 +101,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           icon: const Icon(AppIcons.settings),
           selectedIcon: const Icon(AppIcons.settings),
           label: context.tr('settings'),
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.auto_awesome),
+          label: context.ui('Career AI'),
         ),
       ],
     );

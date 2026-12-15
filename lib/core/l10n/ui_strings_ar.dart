@@ -369,4 +369,142 @@ const uiArabicStrings = <String, String>{
   'Close menu': 'إغلاق القائمة',
   'Collapse menu': 'تصغير القائمة',
   'Expand menu': 'توسيع القائمة',
+  'Job match': 'توافق الوظيفة',
+  'Refresh CVs': 'تحديث السير الذاتية',
+  'Compare a job with your CV and improve how your experience is presented.':
+      'قارن الوظيفة بسيرتك الذاتية وحسّن طريقة عرض خبراتك.',
+  'AI analysis runs on your device. Your CV and job description are not sent to an AI service.': 'التحليل بالذكاء الاصطناعي يتم على جهازك. لا يتم إرسال سيرتك أو وصف الوظيفة إلى خدمة ذكاء اصطناعي.',
+  'Could not load your CVs. Try refreshing.':
+      'تعذر تحميل السير الذاتية. جرّب التحديث.',
+  'Create or import a CV first to compare it with a job.':
+      'أنشئ أو استورد سيرة ذاتية أولًا لمقارنتها بالوظيفة.',
+  'Saved CV': 'السيرة الذاتية المحفوظة',
+  'Job description': 'وصف الوظيفة',
+  'Paste the role, responsibilities and requirements.':
+      'الصق المسمى الوظيفي والمسؤوليات والمتطلبات.',
+  'Local AI': 'ذكاء اصطناعي على جهازك',
+  'Download the model once (1.12 GB). It is reused by the CV writing assistant. No AI subscription or API key is needed.': 'نزّل النموذج مرة واحدة (1.12 جيجابايت). يُستخدم نفس النموذج في مساعد كتابة السيرة الذاتية، دون اشتراك أو مفتاح API.',
+  'Analyze job fit': 'تحليل توافق الوظيفة',
+  'Saving your CV…': 'جارٍ حفظ سيرتك الذاتية…',
+  'Thinking on your device…': 'جارٍ التحليل على جهازك…',
+  'Open CV Builder': 'فتح محرر السيرة الذاتية',
+  'This CV has changed. Analyze again to refresh the comparison.':
+      'تم تعديل هذه السيرة الذاتية. أعد التحليل لتحديث المقارنة.',
+  'Talk to your CV assistant': 'تحدث مع مساعد سيرتك الذاتية',
+  'Ask for better wording, add facts you provide, or remove an entry. Review the proposed changes before saving.': 'اطلب تحسين الصياغة أو إضافة معلومات تقدمها أو حذف عنصر. راجع التعديلات المقترحة قبل حفظها.',
+  'Review proposed changes': 'مراجعة التعديلات المقترحة',
+  'Apply and save to this CV': 'تطبيق وحفظ في هذه السيرة',
+  'Your CV is saved. Analyze again to update the job comparison.':
+      'تم حفظ سيرتك الذاتية. أعد التحليل لتحديث المقارنة بالوظيفة.',
+  'Tailor my summary': 'تحسين الملخص للوظيفة',
+  'Improve experience wording': 'تحسين صياغة الخبرات',
+  'Rewrite my summary for this role using only facts already in my CV.':
+      'أعد صياغة ملخصي لهذه الوظيفة باستخدام المعلومات الموجودة في سيرتي فقط.',
+  'Improve the wording of my experience for this role without adding new facts.':
+      'حسّن صياغة خبراتي لهذه الوظيفة دون إضافة معلومات جديدة.',
+  'Send to local AI': 'إرسال للمساعد المحلي',
+  'Paste a job description between 20 and 12000 characters.':
+      'الصق وصفًا للوظيفة من 20 إلى 12000 حرف.',
+  'The CV and job description exceed the local model context. Shorten the description or work on a shorter CV.': 'حجم السيرة ووصف الوظيفة أكبر من سعة النموذج المحلي. اختصر وصف الوظيفة أو استخدم سيرة أقصر.',
+  'This CV changed after the suggestion. Refresh the CV and ask again before applying changes.': 'تم تعديل السيرة بعد إنشاء الاقتراح. حدّث السيرة واطلب التعديل من جديد قبل تطبيقه.',
+  'This CV has an unfinished builder draft. Save or discard that draft in CV Builder before applying AI changes.': 'لهذه السيرة مسودة تعديل غير مكتملة. احفظها أو احذفها من محرر السيرة قبل تطبيق تعديلات المساعد.',
+  'The selected CV is no longer available. Choose another CV.':
+      'السيرة المحددة لم تعد متاحة. اختر سيرة أخرى.',
+  'The signed-in account changed. Please try again.':
+      'تم تغيير الحساب المستخدم. حاول مرة أخرى.',
+  'Load the local model and wait for other AI work to finish.':
+      'حمّل النموذج المحلي وانتظر انتهاء أي مهمة ذكاء اصطناعي أخرى.',
+  'The model could not produce a grounded comparison. Try a clearer or shorter job description.': 'لم يتمكن النموذج من إنشاء مقارنة مدعومة بالنصوص. جرّب وصفًا أوضح أو أقصر للوظيفة.',
+  'The operation could not finish. Your proposed changes are still available; check your connection and try again.': 'لم تكتمل العملية. التعديلات المقترحة ما زالت متاحة؛ تحقق من الاتصال وحاول مجددًا.',
+  'Strong CV match': 'توافق قوي مع السيرة الذاتية',
+  'Partial CV match': 'توافق جزئي مع السيرة الذاتية',
+  'Limited CV match': 'توافق محدود مع السيرة الذاتية',
+  'Requirements and evidence': 'المتطلبات والأدلة',
+  'Supported by your CV': 'مدعوم بمعلومات في سيرتك',
+  'Partly supported by your CV': 'مدعوم جزئيًا بمعلومات في سيرتك',
+  'Not shown in your CV': 'غير مذكور في سيرتك',
+  'Required': 'مطلوب',
+  'Preferred': 'يفضل توفره',
+  'From the job description': 'من وصف الوظيفة',
+  'From your CV': 'من سيرتك الذاتية',
+  'Presentation improvements': 'اقتراحات تحسين العرض والصياغة',
+  'AI Career Assistant': 'المساعد المهني الذكي',
+  'Career AI': 'المساعد الذكي',
+  'Your personal guide to a stronger application':
+      'مساعدك لتحسين سيرتك والتقديم للوظائف',
+  'Conversations': 'المحادثات',
+  'New chat': 'محادثة جديدة',
+  'Search conversations': 'البحث في المحادثات',
+  'Today': 'اليوم',
+  'Yesterday': 'أمس',
+  'Previous 7 days': 'آخر 7 أيام',
+  'Earlier': 'سابقًا',
+  'Conversation options': 'خيارات المحادثة',
+  'Delete conversation': 'حذف المحادثة',
+  'No conversations yet.': 'لا توجد محادثات بعد.',
+  'Privacy first': 'خصوصيتك أولًا',
+  'Analysis runs on your device. Conversations are saved on this device.':
+      'التحليل يعمل على جهازك. تُحفظ المحادثات على هذا الجهاز.',
+  'Select a CV': 'اختيار سيرة ذاتية',
+  'Choose a CV': 'اختر سيرة ذاتية',
+  'Choose the CV you would like to compare with a job.':
+      'اختر السيرة التي تريد مقارنتها بوظيفة.',
+  'Change CV': 'تغيير السيرة الذاتية',
+  'Remove selected CV': 'إزالة السيرة المحددة',
+  'Add a job description': 'إضافة وصف الوظيفة',
+  'Tell us about the opportunity you are targeting.':
+      'اكتب تفاصيل الفرصة التي تريد التقديم لها.',
+  'Job title (optional)': 'المسمى الوظيفي (اختياري)',
+  'Company (optional)': 'الشركة (اختياري)',
+  'Paste': 'لصق',
+  'Paste the job description into the field.': 'الصق وصف الوظيفة في الحقل.',
+  'Analyze CV match': 'تحليل توافق السيرة',
+  'Edit job details': 'تعديل بيانات الوظيفة',
+  'Ask anything about your CV or application…':
+      'اسأل عن سيرتك أو التقديم للوظيفة…',
+  'Review AI suggestions before applying them.':
+      'راجع اقتراحات المساعد قبل تطبيقها.',
+  'Overall job match': 'التوافق العام مع الوظيفة',
+  'This estimate reflects documented overlap, not the probability of being hired.': 'هذا التقدير يوضح التوافق المثبت بالنصوص، ولا يمثل احتمال قبولك في الوظيفة.',
+  'Detailed breakdown': 'تفاصيل التوافق',
+  'Technical skills': 'المهارات التقنية',
+  'Certifications': 'الشهادات',
+  'Soft skills': 'المهارات الشخصية',
+  'Other requirements': 'متطلبات أخرى',
+  'No requirements assessed in this category.':
+      'لم يتم تقييم متطلبات في هذا التصنيف.',
+  'ATS review': 'مراجعة ATS',
+  'Checks use the saved CV content and settings. They do not certify results in an employer’s ATS.': 'تعتمد الفحوص على محتوى السيرة وإعداداتها المحفوظة، ولا تضمن نتيجة نظام ATS لدى صاحب العمل.',
+  'Structure': 'البنية',
+  'The CV uses one main column for its reading order.':
+      'تستخدم السيرة عمودًا رئيسيًا واحدًا لترتيب القراءة.',
+  'Headings': 'العناوين',
+  'Use clear section headings for your saved CV content.':
+      'استخدم عناوين أقسام واضحة لمحتوى سيرتك.',
+  'Readability': 'سهولة القراءة',
+  'Review the CV text for clear wording and complete sentences.':
+      'راجع نص السيرة للتأكد من وضوح الصياغة واكتمال الجمل.',
+  'Formatting': 'التنسيق',
+  'Preview the final PDF to check spacing, dates and text placement.':
+      'عاين ملف PDF النهائي لمراجعة المسافات والتواريخ ومواضع النصوص.',
+  'Parsing': 'قراءة الملف آليًا',
+  'The employer’s ATS parser has not been tested.':
+      'لم يتم اختبار قارئ ATS الخاص بصاحب العمل.',
+  'Not verified': 'لم يتم التحقق',
+  'Checked': 'تم الفحص',
+  'Review needed': 'يحتاج مراجعة',
+  'Skills gap': 'المهارات الناقصة',
+  'Matched': 'متوافق',
+  'Partially matched': 'متوافق جزئيًا',
+  'Missing / unverified': 'ناقص أو غير مثبت',
+  'Personalized recommendations': 'اقتراحات مخصصة',
+  'Recommendation details': 'تفاصيل الاقتراح',
+  'View details': 'عرض التفاصيل',
+  'Draft this edit': 'تجهيز التعديل',
+  'No pending recommendations.': 'لا توجد اقتراحات معلقة.',
+  'Improve my CV wording for this role using only existing facts. Focus on:': 'حسّن صياغة سيرتي لهذه الوظيفة باستخدام المعلومات الموجودة فقط، مع التركيز على:',
+  'Could not load local conversations. You can start a new chat.':
+      'تعذر تحميل المحادثات المحلية. يمكنك بدء محادثة جديدة.',
+  'Could not save conversation history on this device.':
+      'تعذر حفظ سجل المحادثات على هذا الجهاز.',
 };

@@ -53,6 +53,25 @@ OAuth package and certificate checks.
 Supabase service-role key and the Google OAuth client secret must never be
 placed in it (or anywhere else in this repository).
 
+## Local career assistant
+
+Open **Career AI** in the main navigation, select a saved CV (or use the paperclip
+to import one), and paste a job description. The assistant compares documented
+requirements, shows evidence and gaps, and suggests ways to present existing
+experience. Its percentage estimates assessed text overlap, not hiring odds or
+an employer's ATS result.
+
+Analysis and writing run on the user's device using the same local model as the
+CV builder assistant. Download the model once (about 1.12 GB); no AI service,
+subscription or API key is used. Performance depends on available device memory
+and CPU/GPU support. Conversations remain in local storage, separated by account.
+Normal saved CVs continue to use the app's configured storage and sync.
+
+Chat can draft requested additions, wording changes and removals. Review the
+before/after proposal, then apply it to the selected CV. Saving retains the latest
+design and supports undo; conflicting CV edits or unfinished builder drafts must
+be resolved first. Other saved CVs are not replaced.
+
 ## Checks
 
 ```sh

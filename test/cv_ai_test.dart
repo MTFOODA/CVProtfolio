@@ -42,8 +42,10 @@ class _Ai extends LocalCvAi {
   Future<CvAiProposal> suggest(
     UserProfile profile,
     CvAiScope scope,
-    String request,
-  ) async => proposal([
+    String request, {
+    String? jobDescription,
+    String? conversationContext,
+  }) async => proposal([
     {
       'action': 'update',
       'section': 'details',

@@ -344,7 +344,7 @@ final themeModeProvider = NotifierProvider<ThemeModeController, String>(
 class DashboardTabController extends Notifier<int> {
   @override
   int build() => 0;
-  void select(int tab) => state = tab.clamp(0, 3);
+  void select(int tab) => state = tab.clamp(0, 4);
 }
 
 final dashboardTabProvider = NotifierProvider<DashboardTabController, int>(

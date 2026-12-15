@@ -31,6 +31,30 @@ class CvAiScope {
   }
 }
 
+/// Narrow a specific request before exposing the edit schema to a small local
+/// model. Multi-section requests still retain access to the whole CV.
+CvAiScope cvAiRequestScope(String request) {
+  final sections = <String>{};
+  const patterns = {
+    'details': r'\b(summary|personal|professional title|email|phone)\b|ملخص|الاسم|البريد|الهاتف|العنوان المهني',
+    'experiences':
+        r'\b(experience|employment|work history)\b|خبرات|خبرتي|الخبرة',
+    'education': r'\b(education|degree|school)\b|تعليم|الدراسة|الجامعة',
+    'projects': r'\b(project|projects)\b|مشروع|مشاريع|المشروعات',
+    'skills': r'\b(skill|skills)\b|مهارة|مهارات',
+    'languages': r'\b(language|languages)\b|اللغات|لغة',
+    'certificates':
+        r'\b(certificate|certificates|certification)\b|شهادة|شهادات',
+    'courses': r'\b(course|courses)\b|كورس|كورسات|دورة|الدورات',
+  };
+  for (final entry in patterns.entries) {
+    if (RegExp(entry.value, caseSensitive: false).hasMatch(request)) {
+      sections.add(entry.key);
+    }
+  }
+  return CvAiScope(sections.length == 1 ? sections.single : 'all');
+}
+
 const cvAiFields = <String, Set<String>>{
   'details': {
     'fullName',

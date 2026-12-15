@@ -77,11 +77,12 @@ def main():
             'body': (
                 'Direct Android APK download for CV & Portfolio Builder.\n\n'
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
-                'The sidebar menu toggle and application logo now share a branded '
-                'header above the navigation icons, aligned to the portfolio language. '
-                'The logo stays visible when the sidebar collapses to icons only. '
-                'The compact personal header, top menu, and navigation remain available '
-                'on phones and desktop.\n\n'
+                'Career AI compares a selected CV with a job description using the '
+                'on-device model. It shows grounded requirements, documented overlap, '
+                'skills gaps and wording suggestions in the existing app theme. '
+                'Chats are stored locally per account. The attachment button uses '
+                'the existing CV import flow. Requested edits are previewed before '
+                'saving, preserve CV design, and support undo.\n\n'
                 f'Build provenance: compiled from committed source `{commit}`. '
                 'The project\'s existing Android signing configuration is retained.'
             ),
