@@ -255,6 +255,7 @@ class PortfolioNavigationLayout extends StatelessWidget {
     required this.child,
     this.isRtl = false,
     this.topMenuExpanded = false,
+    this.sideMenuCollapsed = false,
   });
   final PortfolioMenuStyle style;
   final List<PortfolioPage> pages;
@@ -264,6 +265,7 @@ class PortfolioNavigationLayout extends StatelessWidget {
   final bool isRtl;
 
   final bool topMenuExpanded;
+  final bool sideMenuCollapsed;
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +285,7 @@ class PortfolioNavigationLayout extends StatelessWidget {
                 color: Theme.of(context).colorScheme.surface
                     .withValues(alpha: .94),
                 child: SizedBox(
-                  width: compact ? 88 : 184,
+                  width: sideMenuCollapsed ? 64 : (compact ? 88 : 184),
                   child: ListView(
                     padding: const EdgeInsets.symmetric(
                       vertical: 12,
@@ -292,11 +294,12 @@ class PortfolioNavigationLayout extends StatelessWidget {
                     children: [
                       for (final page in pages)
                         SizedBox(
-                          height: compact ? 88 : 64,
+                          height: sideMenuCollapsed ? 60 : (compact ? 88 : 64),
                           child: _PortfolioMenuItem(
                             page: page,
                             selected: page == selected,
                             horizontal: !compact,
+                            iconsOnly: sideMenuCollapsed,
                             onTap: () => onSelected(page),
                           ),
                         ),
@@ -373,14 +376,20 @@ class PortfolioMenuToggle extends StatelessWidget {
     super.key,
     required this.expanded,
     required this.onPressed,
+    this.sideMenu = false,
   });
   final bool expanded;
   final VoidCallback onPressed;
+  final bool sideMenu;
 
   @override
   Widget build(BuildContext context) => IconButton(
     key: const ValueKey('portfolio-top-menu-toggle'),
-    tooltip: context.ui(expanded ? 'Close menu' : 'Open menu'),
+    tooltip: context.ui(
+      sideMenu
+          ? (expanded ? 'Collapse menu' : 'Expand menu')
+          : (expanded ? 'Close menu' : 'Open menu'),
+    ),
     isSelected: expanded,
     onPressed: onPressed,
     icon: const Icon(Icons.menu),
@@ -393,9 +402,10 @@ class _PortfolioMenuItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.horizontal = false,
+    this.iconsOnly = false,
   });
   final PortfolioPage page;
-  final bool selected, horizontal;
+  final bool selected, horizontal, iconsOnly;
   final VoidCallback onTap;
 
   @override
@@ -420,6 +430,7 @@ class _PortfolioMenuItem extends StatelessWidget {
       ),
     );
     return Semantics(
+      label: iconsOnly ? label : null,
       selected: selected,
       button: true,
       child: Tooltip(
@@ -438,7 +449,9 @@ class _PortfolioMenuItem extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
-              child: horizontal
+              child: iconsOnly
+                  ? Center(child: icon)
+                  : horizontal
                   ? Row(
                       children: [
                         icon,

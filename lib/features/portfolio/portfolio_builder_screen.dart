@@ -63,6 +63,7 @@ class _PortfolioBuilderScreenState
   late PortfolioPage _page = _legacyPages[widget.initialTab.clamp(0, 2)];
   bool _busy = false;
   bool _topMenuExpanded = false;
+  bool _sideMenuCollapsed = false;
   final _shareKey = GlobalKey();
 
   @override
@@ -450,12 +451,26 @@ class _PortfolioBuilderScreenState
             ),
             if (!widget.settingsOnly &&
                 pages.length > 1 &&
-                document?.design.portfolioAppearance.menu ==
-                    PortfolioMenuStyle.top)
+                document != null &&
+                document.design.portfolioAppearance.menu !=
+                    PortfolioMenuStyle.bottom)
               PortfolioMenuToggle(
-                expanded: _topMenuExpanded,
-                onPressed: () =>
-                    setState(() => _topMenuExpanded = !_topMenuExpanded),
+                sideMenu:
+                    document.design.portfolioAppearance.menu ==
+                    PortfolioMenuStyle.side,
+                expanded:
+                    document.design.portfolioAppearance.menu ==
+                        PortfolioMenuStyle.side
+                    ? !_sideMenuCollapsed
+                    : _topMenuExpanded,
+                onPressed: () => setState(() {
+                  if (document.design.portfolioAppearance.menu ==
+                      PortfolioMenuStyle.side) {
+                    _sideMenuCollapsed = !_sideMenuCollapsed;
+                  } else {
+                    _topMenuExpanded = !_topMenuExpanded;
+                  }
+                }),
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -495,6 +510,7 @@ class _PortfolioBuilderScreenState
               pages: pages,
               selected: _page,
               topMenuExpanded: _topMenuExpanded,
+              sideMenuCollapsed: _sideMenuCollapsed,
               onSelected: _selectPage,
               isRtl:
                   document?.isRtl == true ||

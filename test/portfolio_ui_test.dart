@@ -404,6 +404,21 @@ void main() {
           findsOneWidget,
         );
       }
+      if (menu == PortfolioMenuStyle.side) {
+        final toggle = find.byKey(const ValueKey('portfolio-top-menu-toggle'));
+        final sidebar = find.byKey(const ValueKey('portfolio-side-menu'));
+        await tester.tap(toggle);
+        await settle(tester);
+        expect(tester.getSize(sidebar).width, 64);
+        expect(
+          find.descendant(of: sidebar, matching: find.byType(Text)),
+          findsNothing,
+        );
+        await screenshot(tester, 'menu-side-collapsed');
+        await tester.tap(toggle);
+        await settle(tester);
+        expect(tester.getSize(sidebar).width, 88);
+      }
       await screenshot(tester, 'menu-${menu.name}-${background.name}');
       expect(tester.takeException(), isNull);
     }

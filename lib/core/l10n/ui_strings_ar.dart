@@ -367,4 +367,6 @@ const uiArabicStrings = <String, String>{
   'Overlapping circles': 'دوائر متداخلة',
   'Open menu': 'فتح القائمة',
   'Close menu': 'إغلاق القائمة',
+  'Collapse menu': 'تصغير القائمة',
+  'Expand menu': 'توسيع القائمة',
 };

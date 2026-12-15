@@ -79,6 +79,7 @@ def main():
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
                 'Portfolio headers now show the owner\'s name. The top-menu toggle sits '
                 'beside the information button in the same compact toolbar. '
+                'The side menu can collapse to icons only and expand back to icons and labels. '
                 'Reduced top padding and shorter menu items bring portfolio content '
                 'closer to the header on phones and desktop.\n\n'
                 f'Build provenance: compiled from committed source `{commit}`. '

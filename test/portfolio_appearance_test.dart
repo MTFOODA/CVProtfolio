@@ -32,6 +32,99 @@ void main() {
   for (final width in [390.0, 1440.0]) {
     for (final rtl in [false, true]) {
       testWidgets(
+        'side menu collapses to reachable icons and expands, width=$width rtl=$rtl',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          const profile = UserProfile(
+            id: 'owner',
+            details: ProfileDetails(fullName: 'Alex Morgan'),
+            skills: [SkillEntry(id: 'dart', name: 'Dart')],
+          );
+          final document = CvDocument(
+            id: 'portfolio',
+            ownerId: 'owner',
+            title: 'Portfolio',
+            type: DocumentType.portfolio,
+            isRtl: rtl,
+            design: const DocumentDesign(
+              portfolioAppearance: PortfolioAppearance(
+                menu: PortfolioMenuStyle.side,
+              ),
+              sections: [
+                SectionConfig(id: 'intro', kind: SectionKind.profile),
+                SectionConfig(id: 'skills', kind: SectionKind.skills),
+              ],
+            ),
+          );
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.light(),
+                home: PublicPortfolioView(
+                  document: document,
+                  profile: profile,
+                  resolved: ResolvedDocument.resolve(
+                    document: document,
+                    profile: profile,
+                    defaultTitle: defaultTitleResolver('en'),
+                  ),
+                  onOpen: (_) {},
+                  onDownload: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final toggle = find.byKey(
+            const ValueKey('portfolio-top-menu-toggle'),
+          );
+          final sidebar = find.byKey(const ValueKey('portfolio-side-menu'));
+          final expandedWidth = tester.getSize(sidebar).width;
+          expect(expandedWidth, width < 700 ? 88 : 184);
+          expect(
+            find.descendant(of: sidebar, matching: find.text('Skills')),
+            findsOneWidget,
+          );
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(tester.getSize(sidebar).width, 64);
+          expect(
+            find.descendant(of: sidebar, matching: find.byType(Text)),
+            findsNothing,
+          );
+          expect(find.byTooltip('Skills'), findsOneWidget);
+          expect(
+            tester
+                .widget<PortfolioMenuToggle>(find.byType(PortfolioMenuToggle))
+                .expanded,
+            isFalse,
+          );
+          await tester.tap(find.byKey(const ValueKey('portfolio-page:skills')));
+          await tester.pumpAndSettle();
+          expect(find.text('Dart'), findsOneWidget);
+          expect(tester.getSize(sidebar).width, 64);
+          final rect = tester.getRect(sidebar);
+          expect(rtl ? rect.right : rect.left, closeTo(rtl ? width : 0, .1));
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(tester.getSize(sidebar).width, expandedWidth);
+          expect(
+            find.descendant(of: sidebar, matching: find.text('Skills')),
+            findsOneWidget,
+          );
+          expect(find.text('Dart'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  for (final width in [390.0, 1440.0]) {
+    for (final rtl in [false, true]) {
+      testWidgets(
         'compact personal header keeps menu next to info, width=$width rtl=$rtl',
         (tester) async {
           tester.view.physicalSize = Size(width, 900);
@@ -491,7 +584,7 @@ void main() {
             );
             expect(
               find.byKey(const ValueKey('portfolio-top-menu-toggle')),
-              menu == PortfolioMenuStyle.top ? findsOneWidget : findsNothing,
+              menu != PortfolioMenuStyle.bottom ? findsOneWidget : findsNothing,
             );
             expect(
               find.byKey(ValueKey('portfolio-pattern:${background.name}')),
