@@ -19,6 +19,7 @@ import 'dart:ui' show ImageByteFormat, PictureRecorder;
 
 import 'package:flutter/services.dart';
 import 'package:cv_portfolio_maker/core/domain/document_models.dart';
+import 'package:cv_portfolio_maker/core/domain/portfolio_appearance.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -340,6 +341,74 @@ void main() {
     });
   }
 
+  testWidgets('owner saves and reopens each menu and background presentation', (
+    tester,
+  ) async {
+    await mount(tester, tab: 3);
+    for (final (menu, background) in [
+      (PortfolioMenuStyle.side, PortfolioBackgroundStyle.geometric),
+      (PortfolioMenuStyle.top, PortfolioBackgroundStyle.circles),
+      (PortfolioMenuStyle.bottom, PortfolioBackgroundStyle.current),
+    ]) {
+      if (find.byType(SettingsScreen).evaluate().isEmpty) {
+        unawaited(activeRouter!.push<void>('/settings?section=portfolio'));
+        await settle(tester);
+      }
+      final menuChoice = find.byKey(ValueKey('portfolio-appearance:$menu'));
+      await tester.ensureVisible(menuChoice);
+      await settle(tester);
+      await tester.tap(menuChoice);
+      await settle(tester);
+      final backgroundChoice = find.byKey(
+        ValueKey('portfolio-appearance:$background'),
+      );
+      await tester.ensureVisible(backgroundChoice);
+      await settle(tester);
+      await tester.tap(backgroundChoice);
+      await settle(tester);
+      expect(
+        container
+            .read(portfolioProvider)
+            .value!
+            .design
+            .portfolioAppearance
+            .menu,
+        menu,
+      );
+      expect(
+        container
+            .read(portfolioProvider)
+            .value!
+            .design
+            .portfolioAppearance
+            .background,
+        background,
+      );
+      activeRouter!.pop();
+      await settle(tester);
+      expect(
+        find.byType(NavigationBar),
+        menu == PortfolioMenuStyle.bottom ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('portfolio-side-menu')),
+        menu == PortfolioMenuStyle.side ? findsOneWidget : findsNothing,
+      );
+      if (menu == PortfolioMenuStyle.top) {
+        await tester.tap(
+          find.byKey(const ValueKey('portfolio-top-menu-toggle')),
+        );
+        await settle(tester);
+        expect(
+          find.byKey(const ValueKey('portfolio-top-menu-items')),
+          findsOneWidget,
+        );
+      }
+      await screenshot(tester, 'menu-${menu.name}-${background.name}');
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('portfolio photo upload, size and visibility survive reopening', (
     tester,
   ) async {
@@ -502,7 +571,8 @@ void main() {
       final base = AppTheme.light();
       for (final palette in portfolioThemes) {
         final themed = portfolioUiTheme(base, palette);
-        expect(themed.colorScheme, base.colorScheme);
+        expect(themed.colorScheme.onSurface, base.colorScheme.onSurface);
+        expect(themed.colorScheme.surface, base.colorScheme.surface);
         expect(themed.textTheme, base.textTheme);
         expect(themed.cardTheme, base.cardTheme);
       }

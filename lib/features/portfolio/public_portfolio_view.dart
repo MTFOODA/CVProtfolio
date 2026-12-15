@@ -6,6 +6,7 @@ import '../../core/design/portfolio_themes.dart';
 import '../../core/widgets/app_motion.dart';
 import '../../core/domain/document_entity.dart';
 import '../../core/domain/profile_models.dart';
+import '../../core/domain/portfolio_appearance.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/l10n/ui_text.dart';
 import '../../core/render/resolved_document.dart';
@@ -69,35 +70,48 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
           top: false,
           child: PortfolioBackdrop(
             palette: portfolioThemeById(document.design.templateId),
-            child: AppContentTransition(
-              identity: _page,
-              child: IndexedStack(
-                index: pages.indexOf(_page),
-                children: [
-                  for (final page in pages)
-                    KeyedSubtree(
-                      key: ValueKey(page),
-                      child: PortfolioPageView(
-                        page: page,
-                        content: content,
-                        active: _page == page,
-                        editable: false,
-                        showDownload: false,
-                        onEdit: () {},
-                        onDownload: widget.onDownload,
-                        onOpen: widget.onOpen,
-                        onWork: () => setState(
-                          () => _page =
-                              content.firstProjectPage ?? PortfolioPage.about,
+            style: document.design.portfolioAppearance.background,
+            child: PortfolioNavigationLayout(
+              style: document.design.portfolioAppearance.menu,
+              pages: pages,
+              selected: _page,
+              onSelected: (page) => setState(() => _page = page),
+              isRtl:
+                  document.isRtl ||
+                  Directionality.of(context) == TextDirection.rtl,
+              child: AppContentTransition(
+                identity: _page,
+                child: IndexedStack(
+                  index: pages.indexOf(_page),
+                  children: [
+                    for (final page in pages)
+                      KeyedSubtree(
+                        key: ValueKey(page),
+                        child: PortfolioPageView(
+                          page: page,
+                          content: content,
+                          active: _page == page,
+                          editable: false,
+                          showDownload: false,
+                          onEdit: () {},
+                          onDownload: widget.onDownload,
+                          onOpen: widget.onOpen,
+                          onWork: () => setState(
+                            () => _page =
+                                content.firstProjectPage ?? PortfolioPage.about,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-        bottomNavigationBar: pages.length <= 1
+        bottomNavigationBar:
+            pages.length <= 1 ||
+                document.design.portfolioAppearance.menu !=
+                    PortfolioMenuStyle.bottom
             ? null
             : PortfolioNavigationBar(
                 pages: pages,

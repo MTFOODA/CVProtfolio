@@ -9,6 +9,7 @@ import '../../core/design/portfolio_themes.dart';
 import '../../core/domain/document_entity.dart';
 import '../../core/domain/document_models.dart';
 import '../../core/domain/enums.dart';
+import '../../core/domain/portfolio_appearance.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/render/section_titles.dart';
 import 'portfolio_widgets.dart';
@@ -160,6 +161,56 @@ class PortfolioSettingsTab extends StatelessWidget {
               ],
             );
           },
+        ),
+        const SizedBox(height: 28),
+        const _Label('Portfolio menu'),
+        _AppearanceChoices<PortfolioMenuStyle>(
+          selected: document.design.portfolioAppearance.menu,
+          busy: busy,
+          options: const {
+            PortfolioMenuStyle.bottom: (
+              Icons.view_agenda_outlined,
+              'Bottom navigation',
+            ),
+            PortfolioMenuStyle.side: (Icons.view_sidebar_outlined, 'Side menu'),
+            PortfolioMenuStyle.top: (Icons.menu, 'Top menu'),
+          },
+          onSelected: (value) => onSave(
+            document.copyWith(
+              design: document.design.copyWith(
+                portfolioAppearance: document.design.portfolioAppearance
+                    .copyWith(menu: value),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        const _Label('Portfolio background'),
+        _AppearanceChoices<PortfolioBackgroundStyle>(
+          selected: document.design.portfolioAppearance.background,
+          busy: busy,
+          options: const {
+            PortfolioBackgroundStyle.current: (
+              Icons.gradient,
+              'Current background',
+            ),
+            PortfolioBackgroundStyle.geometric: (
+              Icons.view_in_ar_outlined,
+              'Geometric shapes',
+            ),
+            PortfolioBackgroundStyle.circles: (
+              Icons.bubble_chart_outlined,
+              'Overlapping circles',
+            ),
+          },
+          onSelected: (value) => onSave(
+            document.copyWith(
+              design: document.design.copyWith(
+                portfolioAppearance: document.design.portfolioAppearance
+                    .copyWith(background: value),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 28),
         const _Label('Section Visibility'),
@@ -374,6 +425,35 @@ class PortfolioSettingsTab extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AppearanceChoices<T> extends StatelessWidget {
+  const _AppearanceChoices({
+    required this.selected,
+    required this.busy,
+    required this.options,
+    required this.onSelected,
+  });
+  final T selected;
+  final bool busy;
+  final Map<T, (IconData, String)> options;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 10,
+    runSpacing: 10,
+    children: [
+      for (final option in options.entries)
+        ChoiceChip(
+          key: ValueKey('portfolio-appearance:${option.key}'),
+          avatar: Icon(option.value.$1, size: 20),
+          label: UiText(option.value.$2),
+          selected: option.key == selected,
+          onSelected: busy ? null : (_) => onSelected(option.key),
+        ),
+    ],
+  );
 }
 
 class _Label extends StatelessWidget {

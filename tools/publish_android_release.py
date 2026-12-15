@@ -77,12 +77,12 @@ def main():
             'body': (
                 'Direct Android APK download for CV & Portfolio Builder.\n\n'
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
-                'CVs now use a single full-width section order. '
-                'Name letter spacing is directly available in Spacing. '
-                'Independent italic controls cover the name, professional title, section headings, '
-                'entry headings, and dates/location in preview, PDF and Word. '
-                'Includes offline italic font files, bulleted skill/language columns, '
-                'improved CV import and the on-device CV writing assistant.\n\n'
+                'Portfolio menus now support bottom navigation, a language-aware side menu, '
+                'and a collapsible horizontal top menu. Up to five bottom destinations stay '
+                'fixed; longer menus show a partial next item and a scrollbar. '
+                'Choose the original background, geometric flat/3D shapes, or overlapping '
+                'flat/3D circles. Buttons and hover states follow the selected color theme. '
+                'Appearance is saved per portfolio and retained when the associated CV changes.\n\n'
                 f'Build provenance: compiled from committed source `{commit}`. '
                 'The project\'s existing Android signing configuration is retained.'
             ),

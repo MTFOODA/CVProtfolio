@@ -15,7 +15,8 @@ void main() {
       () {
         for (final palette in portfolioThemes) {
           final themed = portfolioUiTheme(base, palette);
-          expect(themed.colorScheme, base.colorScheme);
+          expect(themed.colorScheme.onSurface, base.colorScheme.onSurface);
+          expect(themed.colorScheme.surface, base.colorScheme.surface);
           expect(themed.textTheme, base.textTheme);
           final surfaces = themed.extension<SurfaceGradients>()!;
           expect(surfaces.hero, palette.surfaceGradient(base.brightness));

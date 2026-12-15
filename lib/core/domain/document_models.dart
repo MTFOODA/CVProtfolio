@@ -9,6 +9,8 @@ library;
 import 'package:cv_portfolio_maker/core/domain/enum_converters.dart';
 import 'package:cv_portfolio_maker/core/domain/enums.dart';
 
+import 'portfolio_appearance.dart';
+
 /// Per-section visibility and ordering configuration.
 class SectionConfig {
   const SectionConfig({
@@ -718,6 +720,7 @@ class DocumentDesign {
     this.isRtl = false,
     this.sourceCvId,
     this.portfolioAvatar = const PortfolioAvatarConfig(),
+    this.portfolioAppearance = const PortfolioAppearance(),
   });
 
   final LayoutMode layoutMode;
@@ -737,6 +740,7 @@ class DocumentDesign {
 
   /// Stored separately from CV content and ignored by CV renderers/exporters.
   final PortfolioAvatarConfig portfolioAvatar;
+  final PortfolioAppearance portfolioAppearance;
 
   DocumentDesign copyWith({
     LayoutMode? layoutMode,
@@ -750,6 +754,7 @@ class DocumentDesign {
     bool? isRtl,
     String? sourceCvId,
     PortfolioAvatarConfig? portfolioAvatar,
+    PortfolioAppearance? portfolioAppearance,
   }) => DocumentDesign(
     layoutMode: layoutMode ?? this.layoutMode,
     typography: typography ?? this.typography,
@@ -762,6 +767,7 @@ class DocumentDesign {
     isRtl: isRtl ?? this.isRtl,
     sourceCvId: sourceCvId ?? this.sourceCvId,
     portfolioAvatar: portfolioAvatar ?? this.portfolioAvatar,
+    portfolioAppearance: portfolioAppearance ?? this.portfolioAppearance,
   );
 
   factory DocumentDesign.fromJson(Map<String, dynamic> json) {
@@ -807,6 +813,11 @@ class DocumentDesign {
         PortfolioAvatarConfig.fromJson,
         const PortfolioAvatarConfig(),
       ),
+      portfolioAppearance: nested(
+        json['portfolioAppearance'],
+        PortfolioAppearance.fromJson,
+        const PortfolioAppearance(),
+      ),
     );
   }
 
@@ -822,6 +833,7 @@ class DocumentDesign {
     'isRtl': isRtl,
     if (sourceCvId != null) 'sourceCvId': sourceCvId,
     'portfolioAvatar': portfolioAvatar.toJson(),
+    'portfolioAppearance': portfolioAppearance.toJson(),
   };
 }
 

@@ -35,6 +35,7 @@ import 'portfolio_tabs.dart';
 import 'portfolio_widgets.dart';
 import 'portfolio_theme.dart';
 import 'portfolio_navigation.dart';
+import '../../core/domain/portfolio_appearance.dart';
 
 /// One routed feature, one app bar and four retained tab bodies.
 class PortfolioBuilderScreen extends ConsumerStatefulWidget {
@@ -444,9 +445,7 @@ class _PortfolioBuilderScreenState
                 key: _shareKey,
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
-                  foregroundColor: base.brightness == Brightness.dark
-                      ? AppPalette.primaryDark
-                      : Colors.white,
+                  foregroundColor: theme.colorScheme.onPrimary,
                 ),
                 onPressed: _busy || document == null
                     ? null
@@ -467,13 +466,32 @@ class _PortfolioBuilderScreenState
           top: false,
           child: PortfolioBackdrop(
             palette: portfolioThemeById(document?.design.templateId),
-            child: AppContentTransition(
-              identity: '${document?.id}:$_page',
-              child: body,
+            style:
+                document?.design.portfolioAppearance.background ??
+                PortfolioBackgroundStyle.current,
+            child: PortfolioNavigationLayout(
+              style: widget.settingsOnly
+                  ? PortfolioMenuStyle.bottom
+                  : document?.design.portfolioAppearance.menu ??
+                        PortfolioMenuStyle.bottom,
+              pages: pages,
+              selected: _page,
+              onSelected: _selectPage,
+              isRtl:
+                  document?.isRtl == true ||
+                  Directionality.of(context) == TextDirection.rtl,
+              child: AppContentTransition(
+                identity: '${document?.id}:$_page',
+                child: body,
+              ),
             ),
           ),
         ),
-        bottomNavigationBar: widget.settingsOnly || pages.length <= 1
+        bottomNavigationBar:
+            widget.settingsOnly ||
+                pages.length <= 1 ||
+                document?.design.portfolioAppearance.menu !=
+                    PortfolioMenuStyle.bottom
             ? null
             : PortfolioNavigationBar(
                 pages: pages,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/domain/enums.dart';
 import '../../core/domain/profile_models.dart';
+import '../../core/domain/portfolio_appearance.dart';
+import '../../core/widgets/app_motion.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/render/resolved_document.dart';
 
@@ -114,8 +116,8 @@ class PortfolioContent {
       pages.where((p) => p.kind == PortfolioPageKind.projects).firstOrNull;
 }
 
-/// Keep named pages readable and reachable on narrow phones.
-class PortfolioNavigationBar extends StatelessWidget {
+/// Five destinations fit without scrolling; a partial fifth item reveals overflow.
+class PortfolioNavigationBar extends StatefulWidget {
   const PortfolioNavigationBar({
     super.key,
     required this.pages,
@@ -130,40 +132,330 @@ class PortfolioNavigationBar extends StatelessWidget {
   final Color? backgroundColor, indicatorColor;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final minimum = pages.any((page) => page.sectionId != null)
-          ? 136.0
-          : 72.0;
-      final width = (pages.length * minimum).clamp(
-        constraints.maxWidth,
-        double.infinity,
-      );
-      return Material(
-        color: backgroundColor ?? Theme.of(context).colorScheme.surface,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: width,
-            child: NavigationBar(
-              height: 88,
-              backgroundColor: backgroundColor,
-              surfaceTintColor: Colors.transparent,
-              indicatorColor: indicatorColor,
-              selectedIndex: pages.indexOf(selected),
-              onDestinationSelected: (index) => onSelected(pages[index]),
-              destinations: [
-                for (final page in pages)
-                  NavigationDestination(
-                    key: ValueKey('portfolio-page:${page.name}'),
-                    icon: Icon(page.icon),
-                    label: page.label(context),
+  State<PortfolioNavigationBar> createState() => _PortfolioNavigationBarState();
+}
+
+class _PortfolioNavigationBarState extends State<PortfolioNavigationBar> {
+  final _scroll = ScrollController();
+  final _items = <PortfolioPage, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelected();
+  }
+
+  @override
+  void didUpdateWidget(PortfolioNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _items.removeWhere((page, _) => !widget.pages.contains(page));
+    if (oldWidget.selected != widget.selected ||
+        oldWidget.pages.length != widget.pages.length ||
+        oldWidget.pages.indexOf(widget.selected) !=
+            widget.pages.indexOf(widget.selected)) {
+      _revealSelected();
+    }
+  }
+
+  void _revealSelected() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final target = _items[widget.selected]?.currentContext;
+    if (!mounted || target == null || widget.pages.length <= 5) return;
+    Scrollable.ensureVisible(
+      target,
+      alignment: .5,
+      duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.quick,
+    );
+  });
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: widget.backgroundColor ?? Theme.of(context).colorScheme.surface,
+    child: SafeArea(
+      top: false,
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final height =
+                  88.0 +
+                  (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(
+                    0,
+                    24,
+                  );
+              final scrolling = widget.pages.length > 5;
+              final bar = SizedBox(
+                key: scrolling
+                    ? null
+                    : const ValueKey('portfolio-fixed-navigation'),
+                width: scrolling
+                    ? constraints.maxWidth / 4.5 * widget.pages.length
+                    : constraints.maxWidth,
+                height: height,
+                child: NavigationBar(
+                  height: height,
+                  backgroundColor: widget.backgroundColor,
+                  surfaceTintColor: Colors.transparent,
+                  indicatorColor:
+                      widget.indicatorColor ??
+                      Theme.of(context).colorScheme.primaryContainer,
+                  selectedIndex: widget.pages.indexOf(widget.selected),
+                  onDestinationSelected: (index) =>
+                      widget.onSelected(widget.pages[index]),
+                  destinations: [
+                    for (final page in widget.pages)
+                      KeyedSubtree(
+                        key: _items.putIfAbsent(page, GlobalKey.new),
+                        child: NavigationDestination(
+                          key: ValueKey('portfolio-page:${page.name}'),
+                          icon: Icon(page.icon),
+                          label: page.label(context),
+                          tooltip: page.label(context),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+              if (!scrolling) return bar;
+              return Scrollbar(
+                controller: _scroll,
+                thumbVisibility: true,
+                thickness: 3,
+                scrollbarOrientation: ScrollbarOrientation.bottom,
+                child: SingleChildScrollView(
+                  key: const ValueKey('portfolio-scroll-navigation'),
+                  controller: _scroll,
+                  scrollDirection: Axis.horizontal,
+                  child: bar,
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Shared owner/visitor menu presentation. Side menus follow reading direction.
+class PortfolioNavigationLayout extends StatefulWidget {
+  const PortfolioNavigationLayout({
+    super.key,
+    required this.style,
+    required this.pages,
+    required this.selected,
+    required this.onSelected,
+    required this.child,
+    this.isRtl = false,
+  });
+  final PortfolioMenuStyle style;
+  final List<PortfolioPage> pages;
+  final PortfolioPage selected;
+  final ValueChanged<PortfolioPage> onSelected;
+  final Widget child;
+  final bool isRtl;
+
+  @override
+  State<PortfolioNavigationLayout> createState() =>
+      _PortfolioNavigationLayoutState();
+}
+
+class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.pages.length <= 1 || widget.style == PortfolioMenuStyle.bottom) {
+      return widget.child;
+    }
+    if (widget.style == PortfolioMenuStyle.side) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 700;
+          return Row(
+            textDirection: widget.isRtl ? TextDirection.rtl : TextDirection.ltr,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Material(
+                key: const ValueKey('portfolio-side-menu'),
+                color: Theme.of(context).colorScheme.surface
+                    .withValues(alpha: .94),
+                child: SizedBox(
+                  width: compact ? 88 : 184,
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 4,
+                    ),
+                    children: [
+                      for (final page in widget.pages)
+                        SizedBox(
+                          height: compact ? 88 : 64,
+                          child: _PortfolioMenuItem(
+                            page: page,
+                            selected: page == widget.selected,
+                            horizontal: !compact,
+                            onTap: () => widget.onSelected(page),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
+              Expanded(child: widget.child),
+            ],
+          );
+        },
+      );
+    }
+    return Column(
+      children: [
+        Material(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: .94),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: widget.isRtl
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: IconButton(
+                  key: const ValueKey('portfolio-top-menu-toggle'),
+                  tooltip: context.ui(_expanded ? 'Close menu' : 'Open menu'),
+                  isSelected: _expanded,
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: const Icon(Icons.menu),
+                ),
+              ),
+              AnimatedSize(
+                duration: AppMotion.reduced(context)
+                    ? Duration.zero
+                    : AppMotion.quick,
+                alignment: Alignment.topCenter,
+                child: !_expanded
+                    ? const SizedBox.shrink()
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * .4,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            key: const ValueKey('portfolio-top-menu-items'),
+                            padding: const EdgeInsets.all(8),
+                            child: Wrap(
+                              textDirection: widget.isRtl
+                                  ? TextDirection.rtl
+                                  : TextDirection.ltr,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final page in widget.pages)
+                                  SizedBox(
+                                    width: 164,
+                                    height: 64,
+                                    child: _PortfolioMenuItem(
+                                      page: page,
+                                      selected: page == widget.selected,
+                                      horizontal: true,
+                                      onTap: () {
+                                        setState(() => _expanded = false);
+                                        widget.onSelected(page);
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: widget.child),
+      ],
+    );
+  }
+}
+
+class _PortfolioMenuItem extends StatelessWidget {
+  const _PortfolioMenuItem({
+    required this.page,
+    required this.selected,
+    required this.onTap,
+    this.horizontal = false,
+  });
+  final PortfolioPage page;
+  final bool selected, horizontal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final label = page.label(context);
+    final icon = Icon(
+      page.icon,
+      size: 24,
+      color: selected ? colors.primary : colors.onSurfaceVariant,
+    );
+    final text = Text(
+      label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: horizontal ? TextAlign.start : TextAlign.center,
+      style: TextStyle(
+        fontSize: 11,
+        height: 1.3,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        color: selected ? colors.primary : colors.onSurfaceVariant,
+      ),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Tooltip(
+        message: label,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+          child: InkWell(
+            key: ValueKey('portfolio-page:${page.name}'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: onTap,
+            child: Ink(
+              decoration: BoxDecoration(
+                color: selected
+                    ? colors.primary.withValues(alpha: .12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
+              child: horizontal
+                  ? Row(
+                      children: [
+                        icon,
+                        const SizedBox(width: 8),
+                        Expanded(child: text),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        icon,
+                        const SizedBox(height: 4),
+                        Flexible(child: text),
+                      ],
+                    ),
             ),
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 }

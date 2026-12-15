@@ -52,7 +52,7 @@ class PortfolioAboutTab extends StatelessWidget {
     final avatar = document.design.portfolioAvatar;
     final avatarSize = avatar.resolvedSize;
     final accent = Theme.of(context).colorScheme.primary;
-    final avatarAccent = Color.lerp(accent, AppPalette.ice, .70)!;
+    final avatarAccent = Theme.of(context).colorScheme.primaryContainer;
     final intro =
         document.design.sectionOf(SectionKind.profile)?.visible ?? true;
     final contact =
@@ -132,15 +132,17 @@ class PortfolioAboutTab extends StatelessWidget {
                           gradient: LinearGradient(
                             colors: [
                               avatarAccent,
-                              Color.lerp(avatarAccent, AppPalette.accent, .6)!,
+                              Theme.of(context).colorScheme.secondaryContainer,
                             ],
                           ),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           initials,
-                          style: const TextStyle(
-                            color: AppPalette.primaryDark,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                             fontWeight: AppTypography.semibold,
                             fontSize: 28,
                           ),
