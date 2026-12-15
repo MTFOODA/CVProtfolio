@@ -398,102 +398,133 @@ class _PortfolioBuilderScreenState
         Expanded(child: body),
       ],
     );
+    final sideMenu =
+        !widget.settingsOnly &&
+        pages.length > 1 &&
+        document?.design.portfolioAppearance.menu == PortfolioMenuStyle.side;
+    final compactHeader = MediaQuery.sizeOf(context).width < 700;
+    final isRtl =
+        document?.isRtl == true ||
+        Directionality.of(context) == TextDirection.rtl;
+    final backButton = IconButton(
+      tooltip: context.ui('Back'),
+      icon: const Icon(AppIcons.back, size: 21),
+      onPressed: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/');
+        }
+      },
+    );
+    final portfolioTitle = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          profile?.details.fullName?.trim().isNotEmpty == true
+              ? profile!.details.fullName!.trim()
+              : context.ui('My Portfolio'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: AppTypography.semibold,
+          ),
+        ),
+        Text(
+          url ??
+              (document?.published == true
+                  ? context.ui('Share host not configured')
+                  : context.ui('Unpublished portfolio')),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 10,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
     return Theme(
       data: theme,
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 56,
-          leading: IconButton(
-            tooltip: context.ui('Back'),
-            icon: const Icon(AppIcons.back, size: 21),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/');
-              }
-            },
+        appBar: PortfolioHeaderBar(
+          isRtl: isRtl,
+          bar: AppBar(
+            toolbarHeight: 56,
+            leadingWidth: sideMenu
+                ? (!compactHeader && !_sideMenuCollapsed ? 184 : 88)
+                : null,
+            leading: sideMenu
+                ? PortfolioSideHeader(
+                    expanded: !_sideMenuCollapsed,
+                    onPressed: () => setState(
+                      () => _sideMenuCollapsed = !_sideMenuCollapsed,
+                    ),
+                  )
+                : backButton,
+            titleSpacing: 0,
+            title: widget.settingsOnly
+                ? Text(context.tr('portfolioSettingsTitle'))
+                : sideMenu
+                ? Row(
+                    children: [
+                      backButton,
+                      Expanded(child: portfolioTitle),
+                    ],
+                  )
+                : portfolioTitle,
+            actions: [
+              AppInfoButton(
+                portfolioThemeId: document?.design.templateId ?? 'ocean',
+              ),
+              if (!widget.settingsOnly &&
+                  pages.length > 1 &&
+                  document?.design.portfolioAppearance.menu ==
+                      PortfolioMenuStyle.top)
+                PortfolioMenuToggle(
+                  expanded: _topMenuExpanded,
+                  onPressed: () =>
+                      setState(() => _topMenuExpanded = !_topMenuExpanded),
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: sideMenu && compactHeader ? 4 : 12,
+                ),
+                child: sideMenu && compactHeader
+                    ? IconButton.filled(
+                        key: _shareKey,
+                        tooltip: context.ui('Share'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                        ),
+                        onPressed: _busy || document == null
+                            ? null
+                            : () => _share(document),
+                        icon: const Icon(AppIcons.share, size: 20),
+                      )
+                    : FilledButton.icon(
+                        key: _shareKey,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                        ),
+                        onPressed: _busy || document == null
+                            ? null
+                            : () => _share(document),
+                        icon: const Icon(AppIcons.share, size: 16),
+                        label: const UiText('Share'),
+                      ),
+              ),
+            ],
+            bottom: _busy
+                ? const PreferredSize(
+                    preferredSize: Size.fromHeight(2),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  )
+                : null,
           ),
-          titleSpacing: 0,
-          title: widget.settingsOnly
-              ? Text(context.tr('portfolioSettingsTitle'))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile?.details.fullName?.trim().isNotEmpty == true
-                          ? profile!.details.fullName!.trim()
-                          : context.ui('My Portfolio'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: AppTypography.semibold,
-                      ),
-                    ),
-                    Text(
-                      url ??
-                          (document?.published == true
-                              ? context.ui('Share host not configured')
-                              : context.ui('Unpublished portfolio')),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-          actions: [
-            AppInfoButton(
-              portfolioThemeId: document?.design.templateId ?? 'ocean',
-            ),
-            if (!widget.settingsOnly &&
-                pages.length > 1 &&
-                document != null &&
-                document.design.portfolioAppearance.menu !=
-                    PortfolioMenuStyle.bottom)
-              PortfolioMenuToggle(
-                sideMenu:
-                    document.design.portfolioAppearance.menu ==
-                    PortfolioMenuStyle.side,
-                expanded:
-                    document.design.portfolioAppearance.menu ==
-                        PortfolioMenuStyle.side
-                    ? !_sideMenuCollapsed
-                    : _topMenuExpanded,
-                onPressed: () => setState(() {
-                  if (document.design.portfolioAppearance.menu ==
-                      PortfolioMenuStyle.side) {
-                    _sideMenuCollapsed = !_sideMenuCollapsed;
-                  } else {
-                    _topMenuExpanded = !_topMenuExpanded;
-                  }
-                }),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: FilledButton.icon(
-                key: _shareKey,
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: theme.colorScheme.onPrimary,
-                ),
-                onPressed: _busy || document == null
-                    ? null
-                    : () => _share(document),
-                icon: const Icon(AppIcons.share, size: 16),
-                label: const UiText('Share'),
-              ),
-            ),
-          ],
-          bottom: _busy
-              ? const PreferredSize(
-                  preferredSize: Size.fromHeight(2),
-                  child: LinearProgressIndicator(minHeight: 2),
-                )
-              : null,
         ),
         body: SafeArea(
           top: false,

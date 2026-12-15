@@ -55,6 +55,11 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
     );
     final content = PortfolioContent(resolved, widget.profile);
     final pages = content.pages;
+    final sideMenu =
+        pages.length > 1 &&
+        document.design.portfolioAppearance.menu == PortfolioMenuStyle.side;
+    final isRtl =
+        document.isRtl || Directionality.of(context) == TextDirection.rtl;
     if (!pages.contains(_page)) _page = PortfolioPage.about;
     return Theme(
       data: portfolioUiTheme(
@@ -62,43 +67,47 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
         portfolioThemeById(document.design.templateId),
       ),
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 56,
-          title: Text(
-            widget.profile.details.fullName?.trim().isNotEmpty == true
-                ? widget.profile.details.fullName!.trim()
-                : context.ui('My Portfolio'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          actions: [
-            AppInfoButton(
-              buttonKey: const ValueKey('portfolio-app-about'),
-              portfolioThemeId: portfolioThemeById(document.design.templateId)
-                  .id,
+        appBar: PortfolioHeaderBar(
+          isRtl: isRtl,
+          bar: AppBar(
+            toolbarHeight: 56,
+            leadingWidth: sideMenu
+                ? (MediaQuery.sizeOf(context).width >= 700 &&
+                          !_sideMenuCollapsed
+                      ? 184
+                      : 88)
+                : null,
+            leading: sideMenu
+                ? PortfolioSideHeader(
+                    expanded: !_sideMenuCollapsed,
+                    onPressed: () => setState(
+                      () => _sideMenuCollapsed = !_sideMenuCollapsed,
+                    ),
+                  )
+                : null,
+            title: Text(
+              widget.profile.details.fullName?.trim().isNotEmpty == true
+                  ? widget.profile.details.fullName!.trim()
+                  : context.ui('My Portfolio'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            if (pages.length > 1 &&
-                document.design.portfolioAppearance.menu !=
-                    PortfolioMenuStyle.bottom)
-              PortfolioMenuToggle(
-                sideMenu:
-                    document.design.portfolioAppearance.menu ==
-                    PortfolioMenuStyle.side,
-                expanded:
-                    document.design.portfolioAppearance.menu ==
-                        PortfolioMenuStyle.side
-                    ? !_sideMenuCollapsed
-                    : _topMenuExpanded,
-                onPressed: () => setState(() {
-                  if (document.design.portfolioAppearance.menu ==
-                      PortfolioMenuStyle.side) {
-                    _sideMenuCollapsed = !_sideMenuCollapsed;
-                  } else {
-                    _topMenuExpanded = !_topMenuExpanded;
-                  }
-                }),
+            actions: [
+              AppInfoButton(
+                buttonKey: const ValueKey('portfolio-app-about'),
+                portfolioThemeId: portfolioThemeById(document.design.templateId)
+                    .id,
               ),
-          ],
+              if (pages.length > 1 &&
+                  document.design.portfolioAppearance.menu ==
+                      PortfolioMenuStyle.top)
+                PortfolioMenuToggle(
+                  expanded: _topMenuExpanded,
+                  onPressed: () =>
+                      setState(() => _topMenuExpanded = !_topMenuExpanded),
+                ),
+            ],
+          ),
         ),
         body: SafeArea(
           top: false,

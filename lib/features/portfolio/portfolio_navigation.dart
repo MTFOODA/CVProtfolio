@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/design/app_icons.dart';
+import '../../core/branding/app_branding.dart';
 import '../../core/domain/enums.dart';
 import '../../core/domain/profile_models.dart';
 import '../../core/domain/portfolio_appearance.dart';
@@ -370,7 +371,58 @@ class PortfolioNavigationLayout extends StatelessWidget {
   }
 }
 
-/// Lives in the app bar next to the portfolio information action.
+/// Aligns the toolbar with the portfolio's own reading direction.
+class PortfolioHeaderBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const PortfolioHeaderBar({super.key, required this.bar, required this.isRtl});
+  final AppBar bar;
+  final bool isRtl;
+
+  @override
+  Size get preferredSize => bar.preferredSize;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+    child: bar,
+  );
+}
+
+/// The sidebar's toggle and product mark share the leading toolbar area.
+class PortfolioSideHeader extends StatelessWidget {
+  const PortfolioSideHeader({
+    super.key,
+    required this.expanded,
+    required this.onPressed,
+  });
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    key: const ValueKey('portfolio-side-header'),
+    padding: const EdgeInsetsDirectional.only(start: 8),
+    child: Row(
+      children: [
+        PortfolioMenuToggle(
+          expanded: expanded,
+          onPressed: onPressed,
+          sideMenu: true,
+        ),
+        const SizedBox(width: 4),
+        Image.asset(
+          kAppLogoAsset,
+          key: const ValueKey('portfolio-header-logo'),
+          width: 28,
+          height: 28,
+          semanticLabel: kAppDisplayName,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Side menus use the branded leading header; top menus use an app bar action.
 class PortfolioMenuToggle extends StatelessWidget {
   const PortfolioMenuToggle({
     super.key,

@@ -77,11 +77,11 @@ def main():
             'body': (
                 'Direct Android APK download for CV & Portfolio Builder.\n\n'
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
-                'Portfolio headers now show the owner\'s name. The top-menu toggle sits '
-                'beside the information button in the same compact toolbar. '
-                'The side menu can collapse to icons only and expand back to icons and labels. '
-                'Reduced top padding and shorter menu items bring portfolio content '
-                'closer to the header on phones and desktop.\n\n'
+                'The sidebar menu toggle and application logo now share a branded '
+                'header above the navigation icons, aligned to the portfolio language. '
+                'The logo stays visible when the sidebar collapses to icons only. '
+                'The compact personal header, top menu, and navigation remain available '
+                'on phones and desktop.\n\n'
                 f'Build provenance: compiled from committed source `{commit}`. '
                 'The project\'s existing Android signing configuration is retained.'
             ),

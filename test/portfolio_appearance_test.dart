@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cv_portfolio_maker/core/design/portfolio_themes.dart';
+import 'package:cv_portfolio_maker/core/branding/app_branding.dart';
 import 'package:cv_portfolio_maker/core/domain/document_entity.dart';
 import 'package:cv_portfolio_maker/core/domain/document_models.dart';
 import 'package:cv_portfolio_maker/core/domain/enums.dart';
@@ -82,6 +83,30 @@ void main() {
             const ValueKey('portfolio-top-menu-toggle'),
           );
           final sidebar = find.byKey(const ValueKey('portfolio-side-menu'));
+          final brand = find.byKey(const ValueKey('portfolio-side-header'));
+          final logo = find.byKey(const ValueKey('portfolio-header-logo'));
+          expect(brand, findsOneWidget);
+          expect(
+            find.descendant(of: find.byType(AppBar), matching: brand),
+            findsOneWidget,
+          );
+          expect(
+            (tester.widget<Image>(logo).image as AssetImage).assetName,
+            kAppLogoAsset,
+          );
+          final menuRect = tester.getRect(toggle);
+          final logoRect = tester.getRect(logo);
+          final sidebarRect = tester.getRect(sidebar);
+          expect(menuRect.bottom, lessThanOrEqualTo(sidebarRect.top));
+          expect(
+            menuRect.center.dx,
+            inInclusiveRange(sidebarRect.left, sidebarRect.right),
+          );
+          expect(menuRect.center.dy, closeTo(logoRect.center.dy, .1));
+          expect(
+            (menuRect.center.dx - logoRect.center.dx).abs(),
+            lessThanOrEqualTo(52),
+          );
           final expandedWidth = tester.getSize(sidebar).width;
           expect(expandedWidth, width < 700 ? 88 : 184);
           expect(
@@ -91,6 +116,14 @@ void main() {
           await tester.tap(toggle);
           await tester.pumpAndSettle();
           expect(tester.getSize(sidebar).width, 64);
+          expect(logo, findsOneWidget);
+          expect(
+            tester.getRect(toggle).center.dx,
+            inInclusiveRange(
+              tester.getRect(sidebar).left,
+              tester.getRect(sidebar).right,
+            ),
+          );
           expect(
             find.descendant(of: sidebar, matching: find.byType(Text)),
             findsNothing,
