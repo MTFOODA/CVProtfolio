@@ -8,7 +8,6 @@ import '../../core/domain/document_entity.dart';
 import '../../core/domain/profile_models.dart';
 import '../../core/domain/portfolio_appearance.dart';
 import '../../core/l10n/app_strings.dart';
-import '../../core/l10n/ui_text.dart';
 import '../../core/render/resolved_document.dart';
 import '../../core/render/section_titles.dart';
 import 'portfolio_tabs.dart';
@@ -39,6 +38,12 @@ class PublicPortfolioView extends StatefulWidget {
 
 class _PublicPortfolioViewState extends State<PublicPortfolioView> {
   PortfolioPage _page = PortfolioPage.about;
+  bool _topMenuExpanded = false;
+
+  void _selectPage(PortfolioPage page) => setState(() {
+    _page = page;
+    _topMenuExpanded = false;
+  });
   @override
   Widget build(BuildContext context) {
     final document = widget.document;
@@ -57,13 +62,28 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const UiText('My Portfolio'),
+          toolbarHeight: 56,
+          title: Text(
+            widget.profile.details.fullName?.trim().isNotEmpty == true
+                ? widget.profile.details.fullName!.trim()
+                : context.ui('My Portfolio'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
             AppInfoButton(
               buttonKey: const ValueKey('portfolio-app-about'),
               portfolioThemeId: portfolioThemeById(document.design.templateId)
                   .id,
             ),
+            if (pages.length > 1 &&
+                document.design.portfolioAppearance.menu ==
+                    PortfolioMenuStyle.top)
+              PortfolioMenuToggle(
+                expanded: _topMenuExpanded,
+                onPressed: () =>
+                    setState(() => _topMenuExpanded = !_topMenuExpanded),
+              ),
           ],
         ),
         body: SafeArea(
@@ -75,7 +95,8 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
               style: document.design.portfolioAppearance.menu,
               pages: pages,
               selected: _page,
-              onSelected: (page) => setState(() => _page = page),
+              topMenuExpanded: _topMenuExpanded,
+              onSelected: _selectPage,
               isRtl:
                   document.isRtl ||
                   Directionality.of(context) == TextDirection.rtl,
@@ -96,9 +117,8 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
                           onEdit: () {},
                           onDownload: widget.onDownload,
                           onOpen: widget.onOpen,
-                          onWork: () => setState(
-                            () => _page =
-                                content.firstProjectPage ?? PortfolioPage.about,
+                          onWork: () => _selectPage(
+                            content.firstProjectPage ?? PortfolioPage.about,
                           ),
                         ),
                       ),
@@ -116,7 +136,7 @@ class _PublicPortfolioViewState extends State<PublicPortfolioView> {
             : PortfolioNavigationBar(
                 pages: pages,
                 selected: _page,
-                onSelected: (page) => setState(() => _page = page),
+                onSelected: _selectPage,
               ),
       ),
     );

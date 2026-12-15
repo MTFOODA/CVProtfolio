@@ -62,6 +62,7 @@ class _PortfolioBuilderScreenState
   ];
   late PortfolioPage _page = _legacyPages[widget.initialTab.clamp(0, 2)];
   bool _busy = false;
+  bool _topMenuExpanded = false;
   final _shareKey = GlobalKey();
 
   @override
@@ -73,8 +74,11 @@ class _PortfolioBuilderScreenState
   }
 
   void _selectPage(PortfolioPage page) {
-    if (_page == page) return;
-    setState(() => _page = page);
+    if (_page == page && !_topMenuExpanded) return;
+    setState(() {
+      _page = page;
+      _topMenuExpanded = false;
+    });
   }
 
   void _feedback(String message) {
@@ -397,6 +401,7 @@ class _PortfolioBuilderScreenState
       data: theme,
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight: 56,
           leading: IconButton(
             tooltip: context.ui('Back'),
             icon: const Icon(AppIcons.back, size: 21),
@@ -414,9 +419,13 @@ class _PortfolioBuilderScreenState
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const UiText(
-                      'My Portfolio',
-                      style: TextStyle(
+                    Text(
+                      profile?.details.fullName?.trim().isNotEmpty == true
+                          ? profile!.details.fullName!.trim()
+                          : context.ui('My Portfolio'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 17,
                         fontWeight: AppTypography.semibold,
                       ),
@@ -439,6 +448,15 @@ class _PortfolioBuilderScreenState
             AppInfoButton(
               portfolioThemeId: document?.design.templateId ?? 'ocean',
             ),
+            if (!widget.settingsOnly &&
+                pages.length > 1 &&
+                document?.design.portfolioAppearance.menu ==
+                    PortfolioMenuStyle.top)
+              PortfolioMenuToggle(
+                expanded: _topMenuExpanded,
+                onPressed: () =>
+                    setState(() => _topMenuExpanded = !_topMenuExpanded),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: FilledButton.icon(
@@ -476,6 +494,7 @@ class _PortfolioBuilderScreenState
                         PortfolioMenuStyle.bottom,
               pages: pages,
               selected: _page,
+              topMenuExpanded: _topMenuExpanded,
               onSelected: _selectPage,
               isRtl:
                   document?.isRtl == true ||

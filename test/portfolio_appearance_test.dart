@@ -9,6 +9,7 @@ import 'package:cv_portfolio_maker/core/domain/profile_models.dart';
 import 'package:cv_portfolio_maker/core/render/resolved_document.dart';
 import 'package:cv_portfolio_maker/core/render/section_titles.dart';
 import 'package:cv_portfolio_maker/core/theme/app_theme.dart';
+import 'package:cv_portfolio_maker/core/widgets/app_surfaces.dart';
 import 'package:cv_portfolio_maker/data/local/local_repositories.dart';
 import 'package:cv_portfolio_maker/data/local/local_store.dart';
 import 'package:cv_portfolio_maker/data/portfolio_documents.dart';
@@ -28,6 +29,100 @@ final _pages = [
 ];
 
 void main() {
+  for (final width in [390.0, 1440.0]) {
+    for (final rtl in [false, true]) {
+      testWidgets(
+        'compact personal header keeps menu next to info, width=$width rtl=$rtl',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+          final profile = UserProfile(
+            id: 'owner',
+            details: ProfileDetails(
+              fullName: rtl ? 'أحمد محمد علي' : 'Alex Morgan',
+            ),
+            skills: const [SkillEntry(id: 'dart', name: 'Dart')],
+          );
+          final document = CvDocument(
+            id: 'portfolio',
+            ownerId: 'owner',
+            title: 'Portfolio',
+            type: DocumentType.portfolio,
+            design: const DocumentDesign(
+              portfolioAppearance: PortfolioAppearance(
+                menu: PortfolioMenuStyle.top,
+              ),
+              sections: [
+                SectionConfig(id: 'intro', kind: SectionKind.profile),
+                SectionConfig(id: 'skills', kind: SectionKind.skills),
+              ],
+            ),
+          );
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.light(),
+                home: Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: PublicPortfolioView(
+                    document: document,
+                    profile: profile,
+                    resolved: ResolvedDocument.resolve(
+                      document: document,
+                      profile: profile,
+                      defaultTitle: defaultTitleResolver('en'),
+                    ),
+                    onOpen: (_) {},
+                    onDownload: () {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final bar = find.byType(AppBar);
+          expect(tester.widget<AppBar>(bar).toolbarHeight, 56);
+          expect(
+            find.descendant(
+              of: bar,
+              matching: find.text(profile.details.fullName!),
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('My Portfolio'), findsNothing);
+          final toggle = find.byKey(
+            const ValueKey('portfolio-top-menu-toggle'),
+          );
+          final info = tester.getRect(
+            find.byKey(const ValueKey('portfolio-app-about')),
+          );
+          final menu = tester.getRect(toggle);
+          expect(menu.center.dy, closeTo(info.center.dy, .1));
+          expect(
+            (menu.center.dx - info.center.dx).abs(),
+            lessThanOrEqualTo(56),
+          );
+          final hero = find.byType(AppHeroSurface).first;
+          expect(tester.getTopLeft(hero).dy, lessThanOrEqualTo(80));
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          final items = find.byKey(const ValueKey('portfolio-top-menu-items'));
+          expect(
+            tester.getTopLeft(items).dy,
+            closeTo(tester.getBottomLeft(bar).dy, 1),
+          );
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(items, findsNothing);
+          expect(tester.getTopLeft(hero).dy, lessThanOrEqualTo(80));
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   test(
     'appearance survives JSON and CV resync without replacing other settings',
     () async {
@@ -210,16 +305,29 @@ void main() {
     'top hamburger expands horizontally, toggles closed and navigates',
     (tester) async {
       var selected = _pages.first;
+      var expanded = false;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, update) => PortfolioNavigationLayout(
+          home: StatefulBuilder(
+            builder: (context, update) => Scaffold(
+              appBar: AppBar(
+                actions: [
+                  PortfolioMenuToggle(
+                    expanded: expanded,
+                    onPressed: () => update(() => expanded = !expanded),
+                  ),
+                ],
+              ),
+              body: PortfolioNavigationLayout(
                 style: PortfolioMenuStyle.top,
                 pages: _pages,
                 selected: selected,
-                onSelected: (page) => update(() => selected = page),
+                topMenuExpanded: expanded,
+                onSelected: (page) => update(() {
+                  selected = page;
+                  expanded = false;
+                }),
                 child: const SizedBox.expand(),
               ),
             ),

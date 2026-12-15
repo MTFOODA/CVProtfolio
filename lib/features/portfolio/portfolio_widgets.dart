@@ -183,7 +183,8 @@ class PortfolioScroll extends StatelessWidget {
     if (embedded) return content;
     return SingleChildScrollView(
       key: PageStorageKey(id),
-      padding: AppSpacing.pagePadding(context).copyWith(bottom: AppSpacing.xxl),
+      padding: AppSpacing.pagePadding(context)
+          .copyWith(top: 16, bottom: AppSpacing.xxl),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: AppSpacing.contentWidth),

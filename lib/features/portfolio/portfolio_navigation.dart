@@ -245,7 +245,7 @@ class _PortfolioNavigationBarState extends State<PortfolioNavigationBar> {
 }
 
 /// Shared owner/visitor menu presentation. Side menus follow reading direction.
-class PortfolioNavigationLayout extends StatefulWidget {
+class PortfolioNavigationLayout extends StatelessWidget {
   const PortfolioNavigationLayout({
     super.key,
     required this.style,
@@ -254,6 +254,7 @@ class PortfolioNavigationLayout extends StatefulWidget {
     required this.onSelected,
     required this.child,
     this.isRtl = false,
+    this.topMenuExpanded = false,
   });
   final PortfolioMenuStyle style;
   final List<PortfolioPage> pages;
@@ -262,25 +263,19 @@ class PortfolioNavigationLayout extends StatefulWidget {
   final Widget child;
   final bool isRtl;
 
-  @override
-  State<PortfolioNavigationLayout> createState() =>
-      _PortfolioNavigationLayoutState();
-}
-
-class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
-  bool _expanded = false;
+  final bool topMenuExpanded;
 
   @override
   Widget build(BuildContext context) {
-    if (widget.pages.length <= 1 || widget.style == PortfolioMenuStyle.bottom) {
-      return widget.child;
+    if (pages.length <= 1 || style == PortfolioMenuStyle.bottom) {
+      return child;
     }
-    if (widget.style == PortfolioMenuStyle.side) {
+    if (style == PortfolioMenuStyle.side) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxWidth < 700;
           return Row(
-            textDirection: widget.isRtl ? TextDirection.rtl : TextDirection.ltr,
+            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Material(
@@ -295,21 +290,21 @@ class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
                       horizontal: 4,
                     ),
                     children: [
-                      for (final page in widget.pages)
+                      for (final page in pages)
                         SizedBox(
                           height: compact ? 88 : 64,
                           child: _PortfolioMenuItem(
                             page: page,
-                            selected: page == widget.selected,
+                            selected: page == selected,
                             horizontal: !compact,
-                            onTap: () => widget.onSelected(page),
+                            onTap: () => onSelected(page),
                           ),
                         ),
                     ],
                   ),
                 ),
               ),
-              Expanded(child: widget.child),
+              Expanded(child: child),
             ],
           );
         },
@@ -322,24 +317,12 @@ class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: widget.isRtl
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
-                child: IconButton(
-                  key: const ValueKey('portfolio-top-menu-toggle'),
-                  tooltip: context.ui(_expanded ? 'Close menu' : 'Open menu'),
-                  isSelected: _expanded,
-                  onPressed: () => setState(() => _expanded = !_expanded),
-                  icon: const Icon(Icons.menu),
-                ),
-              ),
               AnimatedSize(
                 duration: AppMotion.reduced(context)
                     ? Duration.zero
                     : AppMotion.quick,
                 alignment: Alignment.topCenter,
-                child: !_expanded
+                child: !topMenuExpanded
                     ? const SizedBox.shrink()
                     : ConstrainedBox(
                         constraints: BoxConstraints(
@@ -350,23 +333,22 @@ class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
                             key: const ValueKey('portfolio-top-menu-items'),
                             padding: const EdgeInsets.all(8),
                             child: Wrap(
-                              textDirection: widget.isRtl
+                              textDirection: isRtl
                                   ? TextDirection.rtl
                                   : TextDirection.ltr,
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final page in widget.pages)
+                                for (final page in pages)
                                   SizedBox(
                                     width: 164,
-                                    height: 64,
+                                    height: 52,
                                     child: _PortfolioMenuItem(
                                       page: page,
-                                      selected: page == widget.selected,
+                                      selected: page == selected,
                                       horizontal: true,
                                       onTap: () {
-                                        setState(() => _expanded = false);
-                                        widget.onSelected(page);
+                                        onSelected(page);
                                       },
                                     ),
                                   ),
@@ -379,10 +361,30 @@ class _PortfolioNavigationLayoutState extends State<PortfolioNavigationLayout> {
             ],
           ),
         ),
-        Expanded(child: widget.child),
+        Expanded(child: child),
       ],
     );
   }
+}
+
+/// Lives in the app bar next to the portfolio information action.
+class PortfolioMenuToggle extends StatelessWidget {
+  const PortfolioMenuToggle({
+    super.key,
+    required this.expanded,
+    required this.onPressed,
+  });
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('portfolio-top-menu-toggle'),
+    tooltip: context.ui(expanded ? 'Close menu' : 'Open menu'),
+    isSelected: expanded,
+    onPressed: onPressed,
+    icon: const Icon(Icons.menu),
+  );
 }
 
 class _PortfolioMenuItem extends StatelessWidget {

@@ -492,7 +492,7 @@ void main() {
       expect(find.text('Software Engineer'), findsOneWidget);
       expect(
         find.textContaining('Ada Lovelace', findRichText: true),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(find.byType(NavigationBar), findsOneWidget);
       await screenshot(tester, 'about');
@@ -550,7 +550,7 @@ void main() {
       await mount(tester);
       expect(
         find.textContaining('mobile developer', findRichText: true),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       await tester.tap(find.byKey(const ValueKey('portfolio-cv:mobile')));
       await tester.pumpAndSettle();
@@ -558,7 +558,7 @@ void main() {
       await settle(tester);
       expect(
         find.textContaining('backend developer', findRichText: true),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(
         find.textContaining('mobile developer', findRichText: true),
