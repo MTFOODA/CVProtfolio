@@ -1,26 +1,5 @@
 part of 'job_match_screen.dart';
 
-String _errorText(String code) => switch (code) {
-  'job_description_size' =>
-    'Paste a job description between 20 and 12000 characters.',
-  'request_size' => 'Write a request between 1 and 2000 characters.',
-  'context_size' => 'The CV and job description exceed the local model context. Shorten the description or work on a shorter CV.',
-  'load_failed' => 'Could not load the local model. Check free storage, memory and the download connection, then retry. No cloud service is used.',
-  'cv_changed' => 'This CV changed after the suggestion. Refresh the CV and ask again before applying changes.',
-  'draft_conflict' => 'This CV has an unfinished builder draft. Save or discard that draft in CV Builder before applying AI changes.',
-  'cv_unavailable' =>
-    'The selected CV is no longer available. Choose another CV.',
-  'account_changed' => 'The signed-in account changed. Please try again.',
-  'not_ready' => 'Load the local model and wait for other AI work to finish.',
-  'invalid_assessment' => 'The model could not produce a grounded comparison. Try a clearer or shorter job description.',
-  'invalid_proposal' => 'The local model could not produce a valid edit. Try one specific change at a time. Your CV has not changed.',
-  'history_load_failed' =>
-    'Could not load local conversations. You can start a new chat.',
-  'history_save_failed' =>
-    'Could not save conversation history on this device.',
-  _ => 'The operation could not finish. Your proposed changes are still available; check your connection and try again.',
-};
-
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({required this.message});
   final JobMatchMessage message;
@@ -41,7 +20,7 @@ class _MessageBubble extends StatelessWidget {
               : colors.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: SelectableText(
+        child: _ReportText(
           message.text,
           textDirection: RegExp(r'[\u0600-\u06ff]').hasMatch(message.text)
               ? TextDirection.rtl
@@ -164,47 +143,11 @@ class _SelectedCvCard extends StatelessWidget {
   );
 }
 
-class _LocalModelPanel extends StatelessWidget {
-  const _LocalModelPanel({required this.ai, required this.controller});
-  final LocalCvAi ai;
-  final JobMatchController controller;
+class _AiConnectionInfo extends StatelessWidget {
+  const _AiConnectionInfo();
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: ai,
-    builder: (context, _) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const UiText(
-          'AI analysis runs on your device. Your CV and job description are not sent to an AI service.',
-        ),
-        const SizedBox(height: 12),
-        if (!ai.ready) ...[
-          const UiText(
-            'Download the model once (1.12 GB). It is reused by the CV writing assistant. No AI subscription or API key is needed.',
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            key: const ValueKey('job-match-load-model'),
-            onPressed: ai.busy ? null : controller.loadModel,
-            icon: const Icon(Icons.download),
-            label: const UiText('Download / load local model'),
-          ),
-        ] else
-          TextButton.icon(
-            onPressed: ai.busy ? null : ai.unload,
-            icon: const Icon(Icons.memory),
-            label: const UiText('Unload model to free memory'),
-          ),
-        if (ai.busy)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: LinearProgressIndicator(
-              value: ai.loading ? ai.progress : null,
-            ),
-          ),
-      ],
-    ),
+  Widget build(BuildContext context) => const UiText(
+    'Gemini processes the CV context and job description you send. An internet connection is required; no model download is needed. The API key stays on our server.',
   );
 }
 
@@ -293,7 +236,9 @@ class _ChatComposer extends StatelessWidget {
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: context.ui(
-                          'Ask anything about your CV or application…',
+                          document == null
+                              ? 'Ask how to use the app…'
+                              : 'Ask anything about your CV or application…',
                         ),
                       ),
                     ),
@@ -301,7 +246,7 @@ class _ChatComposer extends StatelessWidget {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     key: const ValueKey('job-match-send'),
-                    tooltip: context.ui('Send to local AI'),
+                    tooltip: context.ui('Send to Gemini'),
                     onPressed: blocked || !canSend ? null : onSend,
                     icon: const Icon(Icons.arrow_upward),
                   ),
@@ -512,7 +457,7 @@ class _HistoryPaneState extends State<_HistoryPane> {
                     ),
                     const SizedBox(height: 8),
                     const UiText(
-                      'Analysis runs on your device. Conversations are saved on this device.',
+                      'Gemini processes the context you send. Conversation history is saved on this device.',
                     ),
                   ],
                 ),
@@ -534,6 +479,114 @@ String _categoryLabel(JobRequirementCategory category) => switch (category) {
   JobRequirementCategory.other => 'Other requirements',
 };
 
+/// Plain text has a natural height inside expanded reports. Unlike an editable
+/// selection surface, it never reserves a viewport for a short evidence quote.
+class _ReportText extends StatelessWidget {
+  const _ReportText(this.text, {this.style, this.textDirection});
+  final String text;
+  final TextStyle? style;
+  final TextDirection? textDirection;
+
+  @override
+  Widget build(BuildContext context) => SelectionArea(
+    child: Text(
+      text,
+      style: style,
+      textDirection:
+          textDirection ??
+          (RegExp(r'[\u0600-\u06ff]').hasMatch(text)
+              ? TextDirection.rtl
+              : TextDirection.ltr),
+    ),
+  );
+}
+
+class _ReportExpansion extends StatelessWidget {
+  const _ReportExpansion({
+    required super.key,
+    required this.title,
+    this.badge,
+    this.progress,
+    required this.children,
+  });
+  final String title;
+  final Widget? badge;
+  final double? progress;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final border = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: colors.outlineVariant),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ExpansionTile(
+        shape: border,
+        collapsedShape: border,
+        backgroundColor: colors.surface,
+        collapsedBackgroundColor: colors.surface,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+        title: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Expanded(
+                child: UiText(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (progress != null && constraints.maxWidth > 430) ...[
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 76,
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 5,
+                    borderRadius: BorderRadius.circular(8),
+                    backgroundColor: colors.primaryContainer,
+                  ),
+                ),
+              ],
+              if (badge != null) ...[const SizedBox(width: 10), badge!],
+            ],
+          ),
+        ),
+        children: [
+          Divider(height: 1, color: colors.outlineVariant),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportBadge extends StatelessWidget {
+  const _ReportBadge(this.label, {this.color});
+  final String label;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final ink = color ?? Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: UiText(
+        label,
+        style: TextStyle(color: ink, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
 class _ResultPanels extends StatelessWidget {
   const _ResultPanels({
     required this.assessment,
@@ -553,8 +606,9 @@ class _ResultPanels extends StatelessWidget {
   final ValueChanged<String> onDraft;
 
   Widget _evidence(BuildContext context, JobRequirementMatch item) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -571,14 +625,25 @@ class _ResultPanels extends StatelessWidget {
           'From the job description',
           style: TextStyle(fontWeight: FontWeight.w500),
         ),
-        SelectableText(item.jobEvidence),
+        Container(
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: _ReportText(
+            item.jobEvidence,
+            style: const TextStyle(height: 1.5),
+          ),
+        ),
         if (item.cvEvidence.isNotEmpty) ...[
           const SizedBox(height: 6),
           const UiText(
             'From your CV',
             style: TextStyle(fontWeight: FontWeight.w500),
           ),
-          SelectableText(item.cvEvidence),
+          _ReportText(item.cvEvidence, style: const TextStyle(height: 1.5)),
         ],
       ],
     ),
@@ -591,6 +656,7 @@ class _ResultPanels extends StatelessWidget {
     Widget panel(String title, List<Widget> children) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: AppGlassCard(
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -651,7 +717,7 @@ class _ResultPanels extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    SelectableText(assessment.summary),
+                    _ReportText(assessment.summary),
                   ],
                 ),
               ),
@@ -664,19 +730,16 @@ class _ResultPanels extends StatelessWidget {
         ]),
         panel('Detailed breakdown', [
           for (final category in JobRequirementCategory.values)
-            ExpansionTile(
+            _ReportExpansion(
               key: PageStorageKey('job-breakdown:${category.name}'),
-              title: Row(
-                children: [
-                  Expanded(child: UiText(_categoryLabel(category))),
-                  const SizedBox(width: 8),
-                  Text(
-                    assessment.coverage(category) == null
-                        ? 'N/A'
-                        : '${assessment.coverage(category)}%',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+              title: _categoryLabel(category),
+              progress: assessment.coverage(category) == null
+                  ? null
+                  : assessment.coverage(category)! / 100,
+              badge: _ReportBadge(
+                assessment.coverage(category) == null
+                    ? 'N/A'
+                    : '${assessment.coverage(category)}%',
               ),
               children: [
                 if (assessment.coverage(category) == null)
@@ -729,25 +792,26 @@ class _ResultPanels extends StatelessWidget {
         ]),
         panel('Skills gap', [
           for (final status in JobRequirementStatus.values)
-            ExpansionTile(
+            _ReportExpansion(
               key: PageStorageKey('job-gap:${status.name}'),
-              title: Row(
-                children: [
-                  Expanded(
-                    child: UiText(switch (status) {
-                      JobRequirementStatus.matched => 'Matched',
-                      JobRequirementStatus.partial => 'Partially matched',
-                      JobRequirementStatus.missing => 'Missing / unverified',
-                    }),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${assessment.requirements.where((item) => item.status == status).length}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+              title: switch (status) {
+                JobRequirementStatus.matched => 'Matched',
+                JobRequirementStatus.partial => 'Partially matched',
+                JobRequirementStatus.missing => 'Missing / unverified',
+              },
+              badge: _ReportBadge(
+                '${assessment.requirements.where((item) => item.status == status).length}',
+                color: switch (status) {
+                  JobRequirementStatus.matched => colors.primary,
+                  JobRequirementStatus.partial => colors.tertiary,
+                  JobRequirementStatus.missing => colors.error,
+                },
               ),
               children: [
+                if (!assessment.requirements.any(
+                  (item) => item.status == status,
+                ))
+                  const UiText('No requirements assessed in this category.'),
                 for (final item in assessment.requirements.where(
                   (item) => item.status == status,
                 ))
@@ -758,7 +822,13 @@ class _ResultPanels extends StatelessWidget {
         panel('Personalized recommendations', [
           for (var i = 0; i < assessment.suggestions.length; i++)
             if (!dismissed.contains(i))
-              Card(
+              Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border.all(color: colors.outlineVariant),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -774,12 +844,18 @@ class _ResultPanels extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              minimumSize: const Size(48, 44),
+                            ),
                             onPressed: () => showDialog<void>(
                               context: context,
                               builder: (_) => AlertDialog(
                                 title: const UiText('Recommendation details'),
-                                content: SelectableText(
-                                  assessment.suggestions[i],
+                                content: SingleChildScrollView(
+                                  child: _ReportText(assessment.suggestions[i]),
                                 ),
                                 actions: [
                                   TextButton(
@@ -792,12 +868,27 @@ class _ResultPanels extends StatelessWidget {
                             child: const UiText('View details'),
                           ),
                           OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              minimumSize: const Size(48, 44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
                             onPressed: blocked
                                 ? null
                                 : () => onDraft(assessment.suggestions[i]),
                             child: const UiText('Draft this edit'),
                           ),
                           TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              minimumSize: const Size(48, 44),
+                            ),
                             onPressed: blocked ? null : () => onDismiss(i),
                             child: const UiText('Dismiss'),
                           ),
@@ -820,18 +911,21 @@ class _ResultPanels extends StatelessWidget {
     String title,
     bool? verified,
     String detail,
-  ) => ExpansionTile(
+  ) => _ReportExpansion(
     key: PageStorageKey('job-ats:$title'),
-    title: UiText(title),
-    subtitle: UiText(
+    title: title,
+    badge: _ReportBadge(
       verified == null
           ? 'Not verified'
           : verified
           ? 'Checked'
           : 'Review needed',
+      color: verified == null
+          ? Theme.of(context).colorScheme.onSurfaceVariant
+          : verified
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.error,
     ),
-    children: [
-      Padding(padding: const EdgeInsets.all(16), child: UiText(detail)),
-    ],
+    children: [UiText(detail)],
   );
 }

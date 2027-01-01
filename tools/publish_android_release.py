@@ -77,12 +77,10 @@ def main():
             'body': (
                 'Direct Android APK download for CV & Portfolio Builder.\n\n'
                 f'Version: {version}\n\nSHA-256: `{digest}`\n\n'
-                'Career AI compares a selected CV with a job description using the '
-                'on-device model. It shows grounded requirements, documented overlap, '
-                'skills gaps and wording suggestions in the existing app theme. '
-                'Chats are stored locally per account. The attachment button uses '
-                'the existing CV import flow. Requested edits are previewed before '
-                'saving, preserve CV design, and support undo.\n\n'
+                'Lightweight ARM64 Android build. Notification shade and media '
+                'pickers preserve the session. Portfolios display grouped skills. '
+                'Gemini offers app help and CV-based advice via the authenticated '
+                'gateway. Review suggestions before applying changes.\n\n'
                 f'Build provenance: compiled from committed source `{commit}`. '
                 'The project\'s existing Android signing configuration is retained.'
             ),

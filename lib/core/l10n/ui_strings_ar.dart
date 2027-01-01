@@ -1,6 +1,57 @@
 /// UI copy added by the portfolio, builder and design editor.
 /// User-entered document content is never passed through this table.
 const uiArabicStrings = <String, String>{
+  'I can help with this app, your CV, portfolio and job match. Ask about one of these topics.':
+      'أقدر أساعدك في استخدام التطبيق وسيرتك ومعرض أعمالك ومطابقة الوظائف. اسألني عن أيّ منها.',
+  'Ask how to use the app…': 'اسأل عن طريقة استخدام التطبيق…',
+  'Ask about any app feature. Select a CV for personalized advice. Gemini receives your question and the selected CV text when you send.':
+      'اسأل عن أي ميزة في التطبيق أو اختر سيرة لنصائح تناسب خبرتك. عند الإرسال يتلقّى Gemini سؤالك ونص السيرة المختارة.',
+  'Import and export': 'الاستيراد والتصدير',
+  'Share my portfolio': 'مشاركة معرض أعمالي',
+  'Review my experience': 'راجع خبراتي',
+  'Organize my skills': 'رتّب مهاراتي',
+  'Improve my portfolio': 'حسّن معرض أعمالي',
+  'How do I import an existing CV, check the result and export it as a PDF?':
+      'كيف أستورد سيرتي وأراجع النتيجة وأصدّرها بصيغة PDF؟',
+  'How do I publish a password-protected portfolio and share its link?':
+      'كيف أنشر معرض أعمال محميًا بكلمة مرور وأشارك رابطه؟',
+  'Suggest three improvements based on my actual experience and projects. Quote the entry behind each suggestion and ask about any missing results.':
+      'اقترح ثلاثة تحسينات مبنية على خبراتي ومشاريعي الفعلية. اقتبس البند الذي استندت إليه في كل اقتراح واسألني عن النتائج الناقصة.',
+  'How should I group my existing skills based on my projects and experience? Explain where to set the groups.':
+      'كيف أقسّم مهاراتي الحالية إلى مجموعات تناسب مشاريعي وخبراتي؟ وضّح أين أضبط المجموعات.',
+  'Which of my projects should I highlight in my portfolio and how can I present them better?':
+      'أيّ مشاريعي أُبرز في معرض الأعمال وكيف أعرضها بشكل أفضل؟',
+  'Gemini could not authorize the request. Please check the server API key and its permissions.':
+      'تعذر السماح بالطلب لدى Gemini. راجع مفتاح الخدمة وصلاحياته على السيرفر.',
+  'Gemini rejected the analysis request. Please try again. Your CV has not changed.':
+      'رفض Gemini طلب التحليل. حاول مرة أخرى. لم تتغير سيرتك.',
+  'Gemini AI': 'مساعد Gemini',
+  'Send to Gemini': 'إرسال إلى Gemini',
+  'Generating suggestions with Gemini...':
+      'جارٍ تجهيز الاقتراحات باستخدام Gemini…',
+  'Gemini processes the CV context you send through our secure server. Review suggestions before applying them.': 'يحلل Gemini بيانات السيرة التي ترسلها من خلال سيرفر التطبيق. راجع الاقتراحات قبل تطبيقها.',
+  'Gemini processes the CV context and job description you send. An internet connection is required; no model download is needed. The API key stays on our server.': 'يحلل Gemini بيانات السيرة ووصف الوظيفة التي ترسلها. يحتاج اتصالًا بالإنترنت دون تنزيل نموذج، ومفتاح الخدمة محفوظ على السيرفر.',
+  'Gemini processes the context you send. Conversation history is saved on this device.':
+      'يحلل Gemini البيانات التي ترسلها. سجل المحادثات محفوظ على هذا الجهاز.',
+  'The CV context is too large. Work on one section or shorten the job description.':
+      'بيانات السيرة كبيرة جدًا. جرّب قسمًا واحدًا أو اختصر وصف الوظيفة.',
+  'Sign in again to use the AI assistant.':
+      'سجّل الدخول مرة أخرى لاستخدام المساعد الذكي.',
+  'Gemini is not configured on the server yet. Your CV has not changed.':
+      'لم يتم تفعيل Gemini على السيرفر بعد. لم تتغير سيرتك.',
+  'The AI request limit was reached. Wait a little and try again. Your CV has not changed.': 'تم الوصول لحد طلبات المساعد. انتظر قليلًا وحاول مرة أخرى. لم تتغير سيرتك.',
+  'Could not connect to the AI assistant. Check your internet connection and try again.':
+      'تعذر الاتصال بالمساعد. راجع الإنترنت وحاول مرة أخرى.',
+  'Gemini took too long to respond. Try again or request a smaller change.':
+      'استغرق Gemini وقتًا طويلًا للرد. حاول مرة أخرى أو اطلب تعديلًا أصغر.',
+  'The AI service is temporarily unavailable. Please try again shortly.':
+      'خدمة المساعد غير متاحة مؤقتًا. حاول بعد قليل.',
+  'The assistant could not produce a grounded comparison. Try a clearer job description.':
+      'تعذر تجهيز مقارنة مدعومة ببيانات السيرة. جرّب وصف وظيفة أوضح.',
+  'The assistant could not produce a valid edit. Try one specific change at a time. Your CV has not changed.':
+      'تعذر تجهيز تعديل صحيح. اطلب تعديلًا محددًا كل مرة. لم تتغير سيرتك.',
+  'The AI request was cancelled. Your CV has not changed.':
+      'تم إلغاء طلب المساعد. لم تتغير سيرتك.',
   'Italic': '?? ????',
   'CV Icons': 'أيقونات السيرة الذاتية',
   'Full name': 'الاسم بالكامل',

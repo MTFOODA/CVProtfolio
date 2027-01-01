@@ -12,7 +12,9 @@ class AppNavigationShell extends StatefulWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.destinations,
+    this.railFooter,
   });
+  final Widget? railFooter;
   final Widget body;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -56,13 +58,27 @@ class _AppNavigationShellState extends State<AppNavigationShell> {
                     ),
                     child: NavigationRail(
                       extended: true,
+                      scrollable: true,
+                      trailing: widget.railFooter,
                       minExtendedWidth: AppBreakpoints.railWidth,
                       selectedIndex: selectedIndex,
                       onDestinationSelected: onSelected,
                       backgroundColor: Colors.transparent,
-                      indicatorColor: AppPalette.accent,
-                      selectedIconTheme: const IconThemeData(
-                        color: AppPalette.primaryDark,
+                      indicatorColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
+                      selectedLabelTextStyle: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                      unselectedLabelTextStyle: Theme.of(context)
+                          .textTheme
+                          .titleSmall,
+                      selectedIconTheme: IconThemeData(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
                       ),
                       leading: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 24, 16, 36),

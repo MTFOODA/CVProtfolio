@@ -563,6 +563,10 @@ List<String> _evidenceOptions(Iterable<String> texts, {required int maximum}) {
   return result.take(maximum).toList();
 }
 
+/// Excludes internal identifiers from quotations shown to the candidate.
+Iterable<String> cvEvidenceFacts(Map<String, dynamic> context) =>
+    _cvFacts(context);
+
 Iterable<String> _cvFacts(dynamic value) sync* {
   if (value is String && value.trim().isNotEmpty) {
     yield value;
@@ -585,15 +589,12 @@ Map<String, dynamic> jobMatchResponseFormatFor(
 ) {
   final format =
       jsonDecode(jsonEncode(jobMatchResponseFormat)) as Map<String, dynamic>;
-  final jobs = _evidenceOptions([job], maximum: 80);
-  final facts = _evidenceOptions(_cvFacts(context), maximum: 180);
   final requirements =
       format['json_schema']['schema']['properties']['requirements'];
-  requirements['minItems'] = jobs.length.clamp(1, 4);
-  requirements['items']['properties']['jobEvidence'] = {'enum': jobs};
-  requirements['items']['properties']['cvEvidence'] = {
-    'enum': ['', ...facts],
-  };
+  // Keep provider grammar size independent of CV length. The prompt contains
+  // the source quotes; fromJson verifies every returned quote against them.
+  requirements['items']['properties']['jobEvidence'] = {'type': 'string'};
+  requirements['items']['properties']['cvEvidence'] = {'type': 'string'};
   final itemProperties = requirements['items']['properties'] as Map;
   requirements['items']['required'] = [
     'jobEvidence',

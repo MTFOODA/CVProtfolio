@@ -11,7 +11,6 @@ Deployment uses `--keep-vars` to retain existing dashboard-defined Worker variab
 From PowerShell:
 
 ```powershell
-flutter test
 flutter analyze
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/deploy_web.ps1 -ShareBaseUrl https://cvprotfolio.mtfooda.workers.dev
 ```

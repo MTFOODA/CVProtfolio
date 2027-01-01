@@ -120,6 +120,7 @@ const Map<String, String> enStrings = {
   'required': 'required',
   'yes': 'Yes',
   'no': 'No',
+  'noMatchingCvs': 'No CVs match this title',
   'search': 'Search',
   'filter': 'Filter',
   'all': 'All',

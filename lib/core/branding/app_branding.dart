@@ -12,8 +12,8 @@ library;
 /// Official application display name.
 const String kAppDisplayName = 'CV & Portfolio Builder';
 
-/// Approved continuous CV monogram, in graphite and sky blue (proposal 4).
-/// Editable source: assets/branding/brand_mark.svg; tools/create_identity.py.
+/// Approved continuous CV monogram, with a layered blue glass finish.
+/// Editable source: assets/branding/brand_mark.svg; tools/create_identity.cjs.
 const String kAppLogoAsset = 'assets/branding/app_logo.png';
 
 /// Transparent CV cutout in a tintable tile, matching the other contact icons.

@@ -1,7 +1,7 @@
 import '../about/about_app_screen.dart';
 import 'portfolio_cv_picker.dart';
 
-import 'package:file_picker/file_picker.dart';
+import '../../app/app_file_picker.dart';
 
 import '../../core/utils/project_media.dart';
 import '../../core/utils/utils.dart';
@@ -249,10 +249,7 @@ class _PortfolioBuilderScreenState
   });
 
   Future<void> _uploadPhoto(CvDocument document) => _run(() async {
-    final file = await FilePicker.pickFile(
-      type: FileType.custom,
-      allowedExtensions: allowedImageExtensions,
-    );
+    final file = await pickAppFile(ref, extensions: allowedImageExtensions);
     if (file == null || !mounted) return;
     final path = await uploadProjectMedia(
       file: file,

@@ -1,6 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
 <title id="title">CV &amp; Portfolio Builder</title>
-<desc id="desc">A continuous sky blue CV monogram on a rounded graphite tile.</desc>
-<rect width="512" height="512" rx="112" fill="#2D333B"/>
-<path d="M 280 193 C 256 158 231 150 190 150 C 114 150 62 202 62 262 C 62 324 110 362 179 362 C 216 362 245 348 265 324 L 233 269 C 220 288 204 298 181 298 C 145 298 124 279 124 253 C 124 225 148 208 181 208 C 205 208 215 218 228 239 L 284 338 C 293 354 305 362 322 362 C 338 362 351 354 360 338 L 454 169 C 461 156 457 150 443 150 L 420 150 C 404 150 392 158 386 170 L 321 282 Z" fill="#6CABDD"/>
+<desc id="desc">Continuous CV monogram in sculpted blue glass.</desc>
+<defs>
+  <path id="cv" d="M 280 193 C 256 158 231 150 190 150 C 114 150 62 202 62 262 C 62 324 110 362 179 362 C 216 362 245 348 265 324 L 233 269 C 220 288 204 298 181 298 C 145 298 124 279 124 253 C 124 225 148 208 181 208 C 205 208 215 218 228 239 L 284 338 C 293 354 305 362 322 362 C 338 362 351 354 360 338 L 454 169 C 461 156 457 150 443 150 L 420 150 C 404 150 392 158 386 170 L 321 282 Z"/>
+  <linearGradient id="plate" x2="0.85" y2="1">
+    <stop stop-color="#126CD0"/><stop offset=".48" stop-color="#083F94"/><stop offset="1" stop-color="#05295C"/>
+  </linearGradient>
+  <linearGradient id="ribbon" x1="0" y1=".95" x2=".86" y2=".05">
+    <stop stop-color="#1263F1"/><stop offset=".3" stop-color="#1CAFFF"/><stop offset=".63" stop-color="#74FAFF"/><stop offset="1" stop-color="#15E2CD"/>
+  </linearGradient>
+  <linearGradient id="fold" x1=".25" y1="0" x2=".92" y2=".86">
+    <stop stop-color="#C4FFFF"/><stop offset=".41" stop-color="#4EDFFF"/><stop offset=".8" stop-color="#0284EE"/><stop offset="1" stop-color="#0646BC"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".28" y2="1">
+    <stop stop-color="#EDFFFF"/><stop offset=".5" stop-color="#99FFFF" stop-opacity=".25"/><stop offset="1" stop-color="#0061D1" stop-opacity=".6"/>
+  </linearGradient>
+  <clipPath id="face"><use xlink:href="#cv"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#plate)"/>
+<g id="emblem">
+  <use xlink:href="#cv" y="18" fill="#041F5C" opacity=".52"/>
+  <use xlink:href="#cv" y="12" fill="#0251B5"/>
+  <use xlink:href="#cv" y="7" fill="#0876DB"/>
+  <use xlink:href="#cv" fill="url(#ribbon)"/>
+  <g clip-path="url(#face)">
+    <path d="M30 316 Q95 120 222 168 Q277 186 321 282 Q343 325 382 291 L348 392 L264 394 L182 206 Q96 282 30 316Z" fill="url(#fold)"/>
+    <path d="M125 189 Q228 115 309 265 Q223 96 125 189" fill="#FFFFFF" opacity=".56"/>
+    <use xlink:href="#cv" fill="none" stroke="url(#edge)" stroke-width="7"/>
+  </g>
+</g>
 </svg>

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'core/utils/web_routing.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:go_router/go_router.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,11 +81,23 @@ class _AppContentState extends ConsumerState<_AppContent>
 
   late final GoRouter _router;
   bool _privacyCover = false;
+  static const _device = MethodChannel('cv/device');
+  final _android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_android) {
+      _device.setMethodCallHandler((call) async {
+        if (mounted && call.method == 'screenOff') {
+          ref
+              .read(biometricLockProvider.notifier)
+              .onBackground(forceLock: true);
+          setState(() => _privacyCover = true);
+        }
+      });
+    }
     _router = buildRouter(
       isSignedIn: _isSignedIn,
       isRecoveringPassword: _isRecoveringPassword,
@@ -98,6 +112,7 @@ class _AppContentState extends ConsumerState<_AppContent>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_android) _device.setMethodCallHandler(null);
     _router.dispose();
     _isSignedIn.dispose();
     _isRecoveringPassword.dispose();
@@ -112,13 +127,16 @@ class _AppContentState extends ConsumerState<_AppContent>
         lock.onResume();
         setState(() => _privacyCover = false);
       case AppLifecycleState.inactive:
-        // Native prompts and scoped system pickers belong to the current flow.
-        // The controller still tracks foreground state and explicit locks.
-        if (!ref.read(biometricLockProvider).busy) lock.onBackground();
+        // Pulling down notifications only removes focus. Android reports
+        // actual screen-off separately, including while another activity owns focus.
+        if (_android) return;
+        if (!ref.read(biometricLockProvider).busy) {
+          lock.onBackground();
+        }
         setState(() => _privacyCover = true);
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        lock.onBackground();
+        lock.onBackground(temporary: _android);
         setState(() => _privacyCover = true);
       case AppLifecycleState.detached:
         lock.onBackground(forceLock: true);
@@ -146,7 +164,10 @@ class _AppContentState extends ConsumerState<_AppContent>
           children: [
             ?child,
             if (_privacyCover && ref.watch(biometricLockProvider).enabled)
-              const ColoredBox(color: Colors.black),
+              const ColoredBox(
+                key: ValueKey('privacy-cover'),
+                color: Colors.black,
+              ),
           ],
         ),
       ),

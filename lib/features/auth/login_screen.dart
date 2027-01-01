@@ -1,5 +1,7 @@
 import '../../core/design/app_icons.dart';
 
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,7 +74,12 @@ class _MainLoginOptions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final online = ref.watch(appConfigProvider).isSupabaseConfigured;
+    final config = ref.watch(appConfigProvider);
+    final online = config.isSupabaseConfigured;
+    final showGoogle =
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.iOS ||
+        config.googleIosClientId.isNotEmpty;
     final biometric = ref.watch(biometricLockProvider);
     final windowsHello = ref
         .watch(biometricAuthenticatorProvider)
@@ -162,15 +169,17 @@ class _MainLoginOptions extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
-        FilledButton.icon(
-          key: const ValueKey('google-login'),
-          onPressed: loading || !online
-              ? null
-              : () => ref.read(sessionProvider2.notifier).signInWithGoogle(),
-          icon: const Icon(AppIcons.google),
-          label: Text(context.tr('signInWithGoogle')),
-        ),
-        const SizedBox(height: AppSpacing.md),
+        if (showGoogle) ...[
+          FilledButton.icon(
+            key: const ValueKey('google-login'),
+            onPressed: loading || !online
+                ? null
+                : () => ref.read(sessionProvider2.notifier).signInWithGoogle(),
+            icon: const Icon(AppIcons.google),
+            label: Text(context.tr('signInWithGoogle')),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (!online) ...[
           Text(
             context.tr('authOnlineUnavailable'),

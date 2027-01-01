@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../app/session.dart';
 import '../../core/ai/cv_ai_models.dart';
+import '../../core/ai/cv_ai_prompts.dart';
 import '../../core/ai/job_match_models.dart';
-import '../../core/ai/local_cv_ai.dart';
+import '../../core/ai/cv_ai_service.dart';
 import '../../core/domain/document_entity.dart';
 import '../../core/domain/profile_models.dart';
 import 'job_match_persistence.dart';
@@ -105,12 +106,11 @@ final jobMatchProvider = NotifierProvider<JobMatchController, JobMatchState>(
   JobMatchController.new,
 );
 
-/// Session-scoped conversation. The CV/JD are sent only to the shared local
-/// engine. Operation tokens prevent late replies from crossing accounts/CVs.
+/// Operation tokens prevent late replies from crossing accounts or CVs.
 class JobMatchController extends Notifier<JobMatchState> {
   int _token = 0;
   int? _ownedToken;
-  LocalCvAi? _ownedAi;
+  CvAiService? _ownedAi;
   Timer? _historyTimer;
   void Function()? _flushHistoryWrite;
   Future<void> _historyWrites = Future.value();
@@ -301,6 +301,8 @@ class JobMatchController extends Notifier<JobMatchState> {
     if (state.busy || state.historyLoading) return;
     state = state.copyWith(
       clearDocument: true,
+      messages: const [],
+      error: () => null,
       assessment: () => null,
       proposal: () => null,
       undo: () => null,
@@ -356,7 +358,7 @@ class JobMatchController extends Notifier<JobMatchState> {
     final owner = state.owner!;
     final token = ++_token;
     if (usesEngine) {
-      final ai = ref.read(localCvAiProvider);
+      final ai = ref.read(cvAiProvider);
       if (ai.busy) {
         state = state.copyWith(error: () => 'not_ready');
         return;
@@ -387,9 +389,6 @@ class JobMatchController extends Notifier<JobMatchState> {
     }
   }
 
-  Future<void> loadModel() =>
-      _run((_, _) => ref.read(localCvAiProvider).load(), usesEngine: true);
-
   Future<void> analyze(
     CvDocument document,
     UserProfile profile, {
@@ -400,7 +399,7 @@ class JobMatchController extends Notifier<JobMatchState> {
     }
     final job = state.jobDescription;
     final assessment = await ref
-        .read(localCvAiProvider)
+        .read(cvAiProvider)
         .analyzeJob(document, profile, job, language: language);
     if (_active(owner, token)) {
       state = state.copyWith(
@@ -409,6 +408,42 @@ class JobMatchController extends Notifier<JobMatchState> {
         analysisFingerprint: jobMatchAnalysisFingerprint(document, profile),
         dismissedSuggestions: const [],
       );
+    }
+  }, usesEngine: true);
+
+  Future<void> guide(
+    String request, {
+    required String language,
+    CvDocument? document,
+    UserProfile? profile,
+  }) => _run((token, owner) async {
+    if (document?.id != state.documentId ||
+        document != null && (document.ownerId != owner || profile == null)) {
+      throw const CvAiFailure('cv_unavailable');
+    }
+    final discussion = state.messages.reversed
+        .take(4)
+        .toList()
+        .reversed
+        .map((m) => '${m.isUser ? 'User' : 'Assistant'}: ${m.text}')
+        .join('\n');
+    state = state.copyWith(
+      proposal: () => null,
+      messages: _messagesWith(JobMatchMessage(request, isUser: true)),
+    );
+    final reply = await ref
+        .read(cvAiProvider)
+        .guide(
+          request,
+          language: language,
+          document: document,
+          profile: document == null ? null : profile,
+          discussion: discussion.length > 2600
+              ? discussion.substring(discussion.length - 2600)
+              : discussion,
+        );
+    if (_active(owner, token)) {
+      state = state.copyWith(messages: _messagesWith(JobMatchMessage(reply)));
     }
   }, usesEngine: true);
 
@@ -433,7 +468,7 @@ class JobMatchController extends Notifier<JobMatchState> {
           messages: _messagesWith(JobMatchMessage(request, isUser: true)),
         );
         final proposal = await ref
-            .read(localCvAiProvider)
+            .read(cvAiProvider)
             .suggest(
               profile,
               cvAiRequestScope(request),

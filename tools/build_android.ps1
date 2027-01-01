@@ -2,6 +2,8 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Mode = 'Release',
     [string]$ConfigPath = 'dart_defines.json',
+    [ValidateSet('android-arm64', 'android-arm', 'android-x64', 'universal')]
+    [string]$Target = 'android-arm64',
     [switch]$ValidateOnly
 )
 
@@ -37,7 +39,11 @@ if ($ValidateOnly) { return }
 
 Push-Location -LiteralPath $projectRoot
 try {
-    & flutter build apk "--$($Mode.ToLowerInvariant())" "--dart-define-from-file=$configFile"
+    $options = @()
+    if ($Mode -eq 'Release' -and $Target -ne 'universal') {
+        $options += "--target-platform=$Target"
+    }
+    & flutter build apk "--$($Mode.ToLowerInvariant())" "--dart-define-from-file=$configFile" @options
     if ($LASTEXITCODE -ne 0) { throw 'Android build failed.' }
     Write-Host "APK: build/app/outputs/flutter-apk/app-$($Mode.ToLowerInvariant()).apk"
 } finally {

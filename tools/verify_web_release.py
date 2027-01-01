@@ -18,11 +18,14 @@ def main():
     for route, kind in [
         ('/', 'text/html'),
         ('/about', 'text/html'),
+        ('/job-match', 'text/html'),
         ('/p/release-verification-missing', 'text/html'),
         ('/s/release-verification-missing', 'text/html'),
         ('/flutter_bootstrap.js', 'javascript'),
         ('/main.dart.js', 'javascript'),
         ('/manifest.json', 'json'),
+        ('/version.json', 'json'),
+        ('/api/cv-ai/health', 'json'),
         ('/assets/assets/config/public_app_config.json', 'json'),
         ('/icons/Icon-192.png', 'image/png'),
         ('/icons/Icon-512.png', 'image/png'),
@@ -31,9 +34,6 @@ def main():
         ('/favicon.png', 'image/png'),
         ('/social-preview.png', 'image/png'),
         ('/assets/assets/branding/app_logo.png', 'image/png'),
-        ('/webgpu_bridge/manifest.json', 'json'),
-        ('/webgpu_bridge/llama_webgpu_bridge.js', 'javascript'),
-        ('/webgpu_bridge/llama_webgpu_core_st.wasm', 'application/wasm'),
     ]:
         request = Request(origin + route, headers={
             'User-Agent': 'CVPortfolio-Release-Verification/1.0',
@@ -44,16 +44,19 @@ def main():
             content_type = response.headers.get_content_type()
             assert response.status == 200 and kind in content_type, (route, content_type)
             check = {'route': route, 'status': response.status, 'content_type': content_type, 'bytes': len(data)}
-        if route in ('/', '/about', '/p/release-verification-missing', '/s/release-verification-missing'):
+        if route in ('/', '/about', '/job-match', '/p/release-verification-missing', '/s/release-verification-missing'):
             assert data == (local / 'index.html').read_bytes(), f'Stale app shell: {route}'
         elif route == '/main.dart.js':
             digest = hashlib.sha256(data).hexdigest()
             assert digest == hashlib.sha256((local / 'main.dart.js').read_bytes()).hexdigest(), 'Hosted JS differs from this build'
             check['sha256'] = digest
-        elif route == '/assets/assets/config/public_app_config.json':
-            assert json.loads(data) == config, 'Hosted public configuration differs from this build'
-            check['share_origin'] = json.loads(data)['SHARE_BASE_URL']
-        elif kind == 'image/png' or route.startswith('/webgpu_bridge/'):
+        elif route == '/api/cv-ai/health':
+            health = json.loads(data)
+            assert health['provider'] == 'Gemini' and health['configured'] is True
+        else:
+            if route == '/assets/assets/config/public_app_config.json':
+                assert json.loads(data) == config, 'Hosted public configuration differs from this build'
+                check['share_origin'] = json.loads(data)['SHARE_BASE_URL']
             assert data == (local / route.lstrip('/')).read_bytes(), f'Stale static asset: {route}'
             check['sha256'] = hashlib.sha256(data).hexdigest()
         checks.append(check)

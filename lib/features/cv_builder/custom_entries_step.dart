@@ -2,6 +2,9 @@ import '../../core/design/app_icons.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/app_file_picker.dart';
 
 import '../../core/domain/profile_models.dart';
 import '../../core/l10n/app_strings.dart';
@@ -218,7 +221,7 @@ class _CustomEntriesStepState extends State<CustomEntriesStep> {
   );
 }
 
-class _CustomEntryDialog extends StatefulWidget {
+class _CustomEntryDialog extends ConsumerStatefulWidget {
   const _CustomEntryDialog({
     this.section,
     this.initial,
@@ -233,10 +236,10 @@ class _CustomEntryDialog extends StatefulWidget {
   final Future<void> Function(String, CustomSectionCategory, CustomEntry)
   onSave;
   @override
-  State<_CustomEntryDialog> createState() => _CustomEntryDialogState();
+  ConsumerState<_CustomEntryDialog> createState() => _CustomEntryDialogState();
 }
 
-class _CustomEntryDialogState extends State<_CustomEntryDialog> {
+class _CustomEntryDialogState extends ConsumerState<_CustomEntryDialog> {
   final _form = GlobalKey<FormState>();
   late final _section = TextEditingController(text: widget.section?.title);
   late CustomSectionCategory _category =
@@ -263,10 +266,7 @@ class _CustomEntryDialogState extends State<_CustomEntryDialog> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: allowedImageExtensions,
-      );
+      final file = await pickAppFile(ref, extensions: allowedImageExtensions);
       if (!mounted || file == null) return;
       final error = projectMediaError(file);
       if (error != null) throw FormatException(error);

@@ -7,6 +7,9 @@ import 'package:cv_portfolio_maker/core/l10n/ui_text.dart';
 import 'package:cv_portfolio_maker/core/l10n/app_strings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/app_file_picker.dart';
 
 import '../../core/domain/profile_models.dart';
 import '../../core/utils/project_media.dart';
@@ -14,7 +17,7 @@ import '../../core/utils/contact_links.dart';
 import '../../core/utils/utils.dart';
 import '../../data/repositories.dart';
 
-class ProjectEntryDialog extends StatefulWidget {
+class ProjectEntryDialog extends ConsumerStatefulWidget {
   const ProjectEntryDialog({
     super.key,
     this.initial,
@@ -27,10 +30,10 @@ class ProjectEntryDialog extends StatefulWidget {
   final MediaRepository mediaRepository;
   final Future<void> Function(ProjectEntry) onSave;
   @override
-  State<ProjectEntryDialog> createState() => _ProjectEntryDialogState();
+  ConsumerState<ProjectEntryDialog> createState() => _ProjectEntryDialogState();
 }
 
-class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
+class _ProjectEntryDialogState extends ConsumerState<ProjectEntryDialog> {
   final _form = GlobalKey<FormState>();
   late DateRange _range = widget.initial?.dateRange ?? const DateRange();
   late final _title = TextEditingController(text: widget.initial?.title);
@@ -66,16 +69,15 @@ class _ProjectEntryDialogState extends State<ProjectEntryDialog> {
   }
 
   Future<void> _pick(bool video) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: video
-            ? allowedVideoExtensions
-            : allowedImageExtensions,
+      final file = await pickAppFile(
+        ref,
+        extensions: video ? allowedVideoExtensions : allowedImageExtensions,
       );
       if (!mounted || file == null) return;
       final error = projectMediaError(file);

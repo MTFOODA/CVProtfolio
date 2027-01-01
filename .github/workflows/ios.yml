@@ -1,0 +1,43 @@
+name: Verify iOS and package unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'lib/**', 'assets/**', 'pubspec.*', '.github/workflows/ios.yml', 'tools/package_ios.sh']
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Set up matching Flutter SDK
+        run: |
+          git clone -q --branch 3.47.7 --depth 1 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" precache --ios
+      - name: Check dependencies and analyze
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub lib
+      - name: Check app launch on iPhone and iPad before packaging
+        run: bash tools/package_ios.sh
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-screens
+          path: build/ios-checks/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CV-Portfolio-Builder-unsigned
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: error
+          compression-level: 0

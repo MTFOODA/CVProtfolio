@@ -1,0 +1,48 @@
+CV & Portfolio Builder | Figma design reference
+
+Redesign the complete Flutter app for Android, web and Windows. Preserve the workflows below and rethink the visual hierarchy. Make the user's work the focal point through readable typography, real document previews and prominent project media. Use one fictional candidate, سلمى عادل, with two distinct CVs and matching portfolios throughout.
+
+Navigation
+Design Arabic RTL first, with English LTR equivalents. Use a bottom bar on phones and a side rail on wide screens. Read the Arabic destinations from right to left.
+الرئيسية  |  إنشاء سيرة  |  محفظة أعمال  |  الإعدادات  |  المساعد الذكي
+Home is the signed-in start. Portfolio opens its own navigation with Back. Each saved CV has an independent portfolio, appearance, access settings and share link. Keep the selected CV visible wherever changes depend on it.
+
+Access and account
+01  Sign in — Google, email and password, biometric unlock or Windows Hello where available. Offer guest access only in offline mode. Return users to their requested screen after sign-in.
+02  Register — Full name, email, password, confirmation, inline validation and email verification.
+03  Forgot password — Request a recovery link, show check-email feedback and return to sign-in.
+04  Reset password — New password, confirmation, success and expired-link recovery.
+05  Home — Greeting, profile, app info, settings, create CV, import, resume import and open portfolio. Show CV count, portfolio views, downloads and profile completion. Design both first use and a populated CV list with preview, edit, duplicate and confirm delete.
+06  Profile — Edit reusable personal details, professional title, summary, international phone, email, website and social links. Show save feedback.
+
+CV creation and output
+07  Import — Choose a text-based PDF, DOCX or TXT up to 10 MB. Show extraction progress, cancel, unsupported scans, retry and confirmation before replacing an import draft. Open extracted sections for review before saving.
+08  CV Builder — Create separate frames for personal details, experience, education, projects, skills, languages, custom sections and final review. Include progress, Back, Next, skip to review, autosave, resume and Generate. Top Back saves the draft and exits. Step Back stays in the builder.
+09  Entry editors — Add, edit, reorder and remove entries. Include date ranges, ongoing roles, bullet lists, skill and language levels. Projects support technologies, demo, repository, website, images and video. Show add, rename and delete for custom sections.
+10  Writing assistant — Available on every step. Choose the current page or whole CV, disclose cloud processing, enter a request, compare original and proposed text, apply, dismiss or undo. Preserve facts.
+11  Templates — Show previews and descriptions. Choose a template, select CV or portfolio and open the editor.
+12  Design and preview — Edit title, section order, typography, spacing, header, icons, skills and language layouts. Pair controls with live document pages on desktop. Toggle controls and preview on mobile. Include zoom, save and unsaved-change confirmation. Keep document styling independent of the app theme.
+13  Export sheet — Validate first, show warnings, preview PDF, save or share PDF, or export editable Word (.docx). Show progress, success and retry.
+
+Portfolio and sharing
+14  Owner portfolio — Select a CV, edit through its builder, download or share. Design About, Experience, Projects, Skills and Certificates & Courses as separate views. Hide empty sections and support named project groups. Include project galleries, video playback, external links and tap-to-open or long-press-to-copy contacts.
+15  Portfolio settings inside Settings — Select the CV, upload, resize or hide a portfolio-only photo. Customize appearance, background, top/side/bottom navigation and visible sections. Publish, unpublish, copy link and set, change or remove a password.
+16  Public viewer — Open a shared portfolio or CV without sign-in. Include password entry, wrong password, unavailable link and allowed PDF download. Hide all owner controls.
+
+Career AI and preferences
+17  Career AI — New chat, searchable conversation history and delete. Select, preview, import or build a CV. Paste a job description with optional role and company. Show cloud disclosure, analysis progress and recoverable failure.
+18  Match report — Explain the match score as evidence in the CV. Expand categories to show supported, partial and missing requirements with quotes. Explore gaps, ask follow-ups, dismiss recommendations or draft an edit. Review before applying to the selected CV. Handle conflicting drafts.
+19  Settings — Portfolio controls, system/light/dark modes, Arabic/English, biometric lock, sign out and confirmed account deletion.
+20  Certificates and courses — Separate lists with add, edit, issuer, dates, credential ID, link, visibility and confirmed deletion.
+21  About the app — Product identity, developer credits, GitHub, LinkedIn, Android download and official web app.
+
+Connect these prototype walkthroughs
+• Empty Home → create CV → add a project → review → generate → customize → preview → export PDF.
+• Import → review draft → ask “اختصر الملخص المهني في سطرين” → compare → apply → undo.
+• Career AI → choose CV → paste job description → inspect evidence → draft an improvement → approve → preview updated CV.
+• Settings → select CV → publish with password → copy link → visitor unlocks → open project → play demo.
+
+Identity and interaction handoff
+Propose an original vector logo for CV & Portfolio Builder. Explore a folded CV page opening into a portfolio grid. Deliver an editable symbol, wordmark, app icon and favicon. Test legibility at 16 and 32 px.
+Create editable mobile and desktop frames, Auto Layout, variables, reusable components and interactive variants. Verify Arabic labels at 360 px and mixed-direction links. Include empty, loading, error, success and disabled states.
+Prototype hover, keyboard focus and press feedback for controls, links, CV cards and project tiles. Keep every action reachable by touch. Use Smart Animate for step progress, section reordering, preview transitions, expandable evidence and portfolio navigation. Animate sheets and save feedback. Document timing, easing and reduced-motion alternatives for Flutter.

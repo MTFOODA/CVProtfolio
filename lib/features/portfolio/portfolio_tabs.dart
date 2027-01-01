@@ -453,6 +453,7 @@ class PortfolioPageView extends StatelessWidget {
     ),
     PortfolioPageKind.skills => PortfolioSkillsTab(
       skills: content.sections(page).expand((s) => s.skills).toList(),
+      presentation: content.resolved.design.presentation,
       hidden: false,
       onEdit: editable ? onEdit : null,
     ),
@@ -710,17 +711,28 @@ class PortfolioSkillsTab extends StatelessWidget {
   const PortfolioSkillsTab({
     super.key,
     required this.skills,
+    this.presentation = const PresentationConfig(),
     required this.hidden,
     required this.onEdit,
   });
   final List<SkillEntry> skills;
+  final PresentationConfig presentation;
   final bool hidden;
   final VoidCallback? onEdit;
   @override
   Widget build(BuildContext context) {
-    final visibleSkills = skills
-        .where((s) => s.visible && (s.name ?? '').trim().isNotEmpty)
-        .toList();
+    final groups = <String, List<SkillEntry>>{};
+    for (final skill in skills) {
+      if (!skill.visible || (skill.name ?? '').trim().isEmpty) continue;
+      final assigned = presentation.skillsStyle == 'grouped'
+          ? presentation.skillGroups[skill.id]
+          : null;
+      final name = (assigned ?? skill.category).trim();
+      final key = name.toLowerCase() == 'general' ? '' : name;
+      (groups[key] ??= []).add(skill);
+    }
+    final headings =
+        groups.length > 1 || groups.keys.any((key) => key.isNotEmpty);
     return PortfolioScroll(
       id: 'portfolio-skills',
       children: [
@@ -733,7 +745,7 @@ class PortfolioSkillsTab extends StatelessWidget {
             message: 'Skills are hidden. Show this section in Settings.',
             hidden: true,
           )
-        else if (visibleSkills.isEmpty)
+        else if (groups.isEmpty)
           PortfolioEmpty(
             message: onEdit == null
                 ? 'No skills to show yet.'
@@ -741,40 +753,59 @@ class PortfolioSkillsTab extends StatelessWidget {
             onEdit: onEdit,
           )
         else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 900
-                  ? 3
-                  : constraints.maxWidth >= 600
-                  ? 2
-                  : 1;
-              final width =
-                  (constraints.maxWidth - AppSpacing.lg * (columns - 1)) /
-                  columns;
-              return Wrap(
-                spacing: AppSpacing.lg,
-                runSpacing: 0,
-                children: [
-                  for (final skill in visibleSkills)
-                    SizedBox(
-                      width: width,
-                      child: PortfolioSkillCard(
-                        key: ValueKey(skill.id),
-                        skill: skill,
+          for (final group in groups.entries) ...[
+            if (headings)
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 12),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    group.key.isEmpty ? context.ui('General') : group.key,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 900
+                    ? 3
+                    : constraints.maxWidth >= 600
+                    ? 2
+                    : 1;
+                final width =
+                    (constraints.maxWidth - AppSpacing.lg * (columns - 1)) /
+                    columns;
+                return Wrap(
+                  spacing: AppSpacing.lg,
+                  runSpacing: 0,
+                  children: [
+                    for (final skill in group.value)
+                      SizedBox(
+                        width: width,
+                        child: PortfolioSkillCard(
+                          key: ValueKey(skill.id),
+                          skill: skill,
+                          showCategory: !headings,
+                        ),
                       ),
-                    ),
-                ],
-              );
-            },
-          ),
+                  ],
+                );
+              },
+            ),
+          ],
       ],
     );
   }
 }
 
 class PortfolioSkillCard extends StatelessWidget {
-  const PortfolioSkillCard({super.key, required this.skill});
+  const PortfolioSkillCard({
+    super.key,
+    required this.skill,
+    this.showCategory = true,
+  });
   final SkillEntry skill;
+  final bool showCategory;
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
@@ -804,7 +835,9 @@ class PortfolioSkillCard extends StatelessWidget {
                     fontWeight: AppTypography.semibold,
                   ),
                 ),
-                if (category.isNotEmpty && category.toLowerCase() != 'general')
+                if (showCategory &&
+                    category.isNotEmpty &&
+                    category.toLowerCase() != 'general')
                   Padding(
                     padding: const EdgeInsets.only(top: 5),
                     child: Text(

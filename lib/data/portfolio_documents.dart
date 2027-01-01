@@ -47,12 +47,27 @@ Future<CvDocument> syncCvPortfolio(
           DocumentType.portfolio,
         ).copyWith(templateId: 'ocean'),
       );
+  // Group assignments live in the CV design, outside the profile snapshot.
+  // Copy just these two fields so public links can render them independently.
+  final layout = cv.design.presentation;
+  final grouped = layout.skillsStyle == 'grouped';
   final updated = draft.copyWith(
     title: cv.title,
     profileSnapshot: profile,
     includedProjectIds: () => cv.includedProjectIds,
     isRtl: cv.isRtl,
-    design: draft.design.copyWith(sourceCvId: cv.id),
+    design: draft.design.copyWith(
+      sourceCvId: cv.id,
+      presentation: draft.design.presentation.copyWith(
+        skillsStyle: grouped ? 'grouped' : 'columns',
+        skillGroups: {
+          if (grouped)
+            for (final skill in profile.skills)
+              if (skill.visible && layout.skillGroups.containsKey(skill.id))
+                skill.id: layout.skillGroups[skill.id]!,
+        },
+      ),
+    ),
   );
   if (existing != null &&
       jsonEncode(existing.toJson()) == jsonEncode(updated.toJson())) {

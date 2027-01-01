@@ -25,14 +25,16 @@ migrate_working_dir/
 # Machine-specific editor paths.
 /.vscode/settings.json
 
-# Private local regression input; the fixture test skips when it is absent.
+# Private CV input.
 /Mohamed Tarek Fooda Full.pdf
 
 # Generated design previews and scratch files.
 /output/
 /tmp/
-# Recreated and checksum-verified by dart run llamadart:web_setup.
-/web/webgpu_bridge/
+*.ipa
+*.p12
+*.p8
+*.mobileprovision
 
 # Flutter/Dart/Pub related
 **/doc/api/

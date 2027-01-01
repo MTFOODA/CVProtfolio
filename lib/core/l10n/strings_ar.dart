@@ -116,6 +116,7 @@ const Map<String, String> arStrings = {
   'required': 'مطلوب',
   'yes': 'نعم',
   'no': 'لا',
+  'noMatchingCvs': 'لا توجد سيرة بهذا العنوان',
   'search': 'بحث',
   'filter': 'تصفية',
   'all': 'الكل',

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ai/cv_ai_models.dart';
 import 'cv_ai_change_preview.dart';
-import '../../core/ai/local_cv_ai.dart';
+import '../../core/ai/cv_ai_service.dart';
+import '../../core/ai/cv_ai_errors.dart';
 import '../../core/domain/profile_models.dart';
 import '../../core/l10n/app_strings.dart';
 import '../../core/l10n/ui_text.dart';
@@ -23,7 +24,7 @@ class CvAiDialog extends ConsumerStatefulWidget {
 }
 
 class _CvAiDialogState extends ConsumerState<CvAiDialog> {
-  late final LocalCvAi _ai = ref.read(localCvAiProvider);
+  late final CvAiService _ai = ref.read(cvAiProvider);
   final _request = TextEditingController();
   late UserProfile _profile = widget.profile;
   UserProfile? _undo;
@@ -47,14 +48,7 @@ class _CvAiDialogState extends ConsumerState<CvAiDialog> {
       await action();
     } on CvAiFailure catch (e) {
       if (mounted && !_cancelled) {
-        setState(
-          () => _error = switch (e.code) {
-            'context_size' => 'This section is too long. Work on a smaller section or shorten the request.',
-            'load_failed' => 'Could not load the local model. Check free storage, memory and the download connection, then retry. No cloud service is used.',
-            'request_size' => 'Write a request between 1 and 2000 characters.',
-            _ => 'The local model could not produce a valid edit. Try one specific change at a time. Your CV has not changed.',
-          },
-        );
+        setState(() => _error = cvAiErrorText(e.code));
       }
     }
   }
@@ -104,22 +98,9 @@ class _CvAiDialogState extends ConsumerState<CvAiDialog> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const UiText(
-                            'Runs on your device. CV text stays on your device. Review every suggestion before applying it.',
+                            'Gemini processes the CV context you send through our secure server. Review suggestions before applying them.',
                           ),
-                          if (!ai.ready) ...[
-                            const SizedBox(height: 16),
-                            const UiText(
-                              'Qwen2.5 1.5B · 1.12 GB download. Allow extra storage and preferably at least 4 GB RAM. Performance depends on your device. The model is cached for later use; clearing app or browser data removes it.',
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                              onPressed: ai.busy ? null : () => _run(ai.load),
-                              icon: const Icon(Icons.download),
-                              label: const UiText(
-                                'Download / load local model',
-                              ),
-                            ),
-                          ] else ...[
+                          ...[
                             const SizedBox(height: 12),
                             if (widget.scope.section != 'all')
                               SwitchListTile.adaptive(
@@ -170,14 +151,10 @@ class _CvAiDialogState extends ConsumerState<CvAiDialog> {
                           ],
                           if (ai.busy) ...[
                             const SizedBox(height: 16),
-                            LinearProgressIndicator(
-                              value: ai.loading ? ai.progress : null,
-                            ),
+                            const LinearProgressIndicator(),
                             const SizedBox(height: 8),
-                            UiText(
-                              ai.loading
-                                  ? 'Downloading / loading the model…'
-                                  : 'Writing on your device…',
+                            const UiText(
+                              'Generating suggestions with Gemini...',
                             ),
                             TextButton(
                               onPressed: () {
@@ -254,12 +231,6 @@ class _CvAiDialogState extends ConsumerState<CvAiDialog> {
                       ),
                     ),
                   ),
-                  if (ai.ready)
-                    TextButton.icon(
-                      onPressed: ai.busy ? null : ai.unload,
-                      icon: const Icon(Icons.memory),
-                      label: const UiText('Unload model to free memory'),
-                    ),
                 ],
               ),
             ),

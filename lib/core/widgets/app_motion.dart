@@ -32,7 +32,14 @@ abstract final class AppMotion {
     Set<WidgetState> states,
     Widget? child,
   ) => AppSpringScale(
-    scale: states.contains(WidgetState.pressed) ? .96 : 1,
+    scale: reduced(context) || states.contains(WidgetState.disabled)
+        ? 1
+        : states.contains(WidgetState.pressed)
+        ? .96
+        : states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)
+        ? 1.035
+        : 1,
     child: child,
   );
 }
@@ -248,16 +255,21 @@ class _AppInteractiveState extends State<AppInteractive> {
       onPointerUp: (_) => setState(() => _pressed = false),
       onPointerCancel: (_) => setState(() => _pressed = false),
       child: AppSpringScale(
-        scale: !widget.enabled ? 1 : (_pressed ? .97 : (_hover ? 1.015 : 1)),
+        scale: !widget.enabled || AppMotion.reduced(context)
+            ? 1
+            : (_pressed ? .97 : (_hover ? 1.015 : 1)),
         child: AnimatedContainer(
           duration: AppMotion.reduced(context)
               ? Duration.zero
               : AppMotion.quick,
           transformAlignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, .001)
-            ..rotateX(-_tilt.dy * .055)
-            ..rotateY(_tilt.dx * .055),
+          transform: AppMotion.reduced(context) || !widget.enabled
+              ? Matrix4.identity()
+              : (Matrix4.identity()
+                  ..translateByDouble(0, _hover && !_pressed ? -3 : 0, 0, 1)
+                  ..setEntry(3, 2, .001)
+                  ..rotateX(-_tilt.dy * .055)
+                  ..rotateY(_tilt.dx * .055)),
           child: widget.child,
         ),
       ),

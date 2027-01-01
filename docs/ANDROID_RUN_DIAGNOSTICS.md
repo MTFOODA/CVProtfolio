@@ -14,7 +14,7 @@ The previous emulator smoke test also ended with `device offline`.
 
 VS Code launch profiles now explicitly select `lib/main.dart` and the workspace
 directory. Both connected/offline profiles retain their existing build flags.
-`tools/run_android_debug.ps1` validates the connected public-client configuration,
+`tools/run_android_release.ps1` validates the connected public-client configuration,
 uses an explicitly selected device ID and captures a timestamped run log in
 `build/phone-debug-*.log`.
 
@@ -27,7 +27,7 @@ RSA prompt. Only after that:
 2. If the ADB server cannot connect, identify the executable/process owning port
    5037, stop the conflicting/stale ADB instance and start the configured SDK's
    ADB. This disconnects active debug sessions temporarily.
-3. Launch `tools/run_android_debug.ps1 -DeviceId <the-current-phone-id>`.
+3. Launch `tools/run_android_release.ps1 -DeviceId <the-current-phone-id>`.
 4. Read the actual startup log, fix any Dart/platform exception, and rerun the
    affected flow. Do not clear application data or uninstall the user's app as
    a connection troubleshooting shortcut.

@@ -5,14 +5,18 @@ account. The device must have biometrics enrolled, and enrollment requires a
 successful native authentication prompt. Windows uses Windows Hello, which can
 include a device PIN. The option is unavailable on the web and in offline mode.
 
-When enabled, a cold start or leaving the application returns to Login. The
+When enabled, a cold start or turning off the Android screen returns to Login. The
 fingerprint button unlocks the same existing account after native verification.
 Email and Google sign-in remain available as fallback. Cancelled/failed prompts,
 token refreshes and late prompt results after backgrounding cannot unlock it.
-An opaque cover hides private content while the application is inactive.
+On Android the notification shade leaves the current screen visible. A privacy
+cover is requested when the activity is hidden or the screen turns off.
 
-Closing or backgrounding the app locks its local interface while retaining its
-encrypted Supabase session. The Settings **Sign out** action now does the same
+Android keeps the active editor and session when opening notifications, switching
+apps or using a system picker. The activity listens for screen-off even while a
+picker is open. Flutter detachment also locks the local interface. If Android
+terminates the process, the next launch is a cold start. Other platforms keep
+their background lock behavior. The Settings **Sign out** action locks the interface
 for an enrolled account: it returns to Login and keeps the fingerprint button
 available, including after a restart. The stored session can be exposed to the
 interface only after successful native verification or fresh email/Google login.

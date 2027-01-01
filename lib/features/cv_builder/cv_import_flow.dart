@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:cv_portfolio_maker/app/providers.dart';
-import 'package:cv_portfolio_maker/app/biometric_lock.dart';
+import 'package:cv_portfolio_maker/app/app_file_picker.dart';
 import 'package:cv_portfolio_maker/core/import/cv_import_mapper.dart';
 import 'package:cv_portfolio_maker/core/import/cv_text_parser.dart';
 import 'package:cv_portfolio_maker/core/import/import_models.dart';
@@ -44,14 +44,7 @@ Future<void> runCvImport(
 
   final PlatformFile? picked;
   try {
-    picked = await ref
-        .read(biometricLockProvider.notifier)
-        .runExternalActivity(
-          () => FilePicker.pickFile(
-            type: FileType.custom,
-            allowedExtensions: _importExtensions,
-          ),
-        );
+    picked = await pickAppFile(ref, extensions: _importExtensions);
   } catch (_) {
     if (context.mounted && messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(genericError)));

@@ -1,6 +1,6 @@
 # CV & Portfolio Builder
 
-CV & Portfolio Builder is a Flutter app (Android, web, Windows) that builds CVs
+CV & Portfolio Builder is a Flutter app (Android, iOS, web, Windows) that builds CVs
 and portfolios from one reusable profile, renders them live, and exports
 PDFs matching the saved CV design plus editable DOCX files. Supabase provides auth, database,
 storage and sharing. Normal startup loads the bundled public project settings;
@@ -16,7 +16,7 @@ an explicit offline mode uses local storage.
 | [`docs/SUPABASE_CONNECTION.md`](docs/SUPABASE_CONNECTION.md) | Connection audit, deployment steps and read-only verification |
 | [`dart_defines.example.json`](dart_defines.example.json) | Template for build-time configuration (copy to `dart_defines.json`) |
 | [`assets/branding/README.md`](assets/branding/README.md) | Logo assets, launcher-icon generation and where the display name lives |
-| [`docs/VISUAL_IDENTITY.md`](docs/VISUAL_IDENTITY.md) | Gray/sky brand, spacing and accessible motion |
+| [`docs/VISUAL_IDENTITY.md`](docs/VISUAL_IDENTITY.md) | Blue CV monogram, spacing and accessible motion |
 | [`docs/APP_FLOW_REVIEW.md`](docs/APP_FLOW_REVIEW.md) | Logic review, corrected flows, regression checks and live backend follow-up |
 | [`docs/CLOUDFLARE_DEPLOYMENT.md`](docs/CLOUDFLARE_DEPLOYMENT.md) | Build, publish and verify the web app |
 
@@ -42,7 +42,11 @@ For an Android APK with real Supabase/Google authentication on Windows, run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build_android.ps1
 ```
 
-This validates the override settings and passes them to the release build.
+This validates the override settings and builds an ARM64 release by default.
+Use `-Target android-arm`, `-Target android-x64` or `-Target universal` for other
+devices. Installing a debug build again restores the development runtime and
+its larger storage footprint. The Android release removes stale Flutter debug
+kernel and isolate snapshots after an in-place update.
 VS Code's default build task does the same. A plain `flutter build apk` also
 connects using the bundled public settings. Use **CV: Offline** only for explicit
 guest access. See
@@ -53,32 +57,40 @@ OAuth package and certificate checks.
 Supabase service-role key and the Google OAuth client secret must never be
 placed in it (or anywhere else in this repository).
 
-## Local career assistant
+## Gemini career assistant
 
-Open **Career AI** in the main navigation, select a saved CV (or use the paperclip
-to import one), and paste a job description. The assistant compares documented
-requirements, shows evidence and gaps, and suggests ways to present existing
-experience. Its percentage estimates assessed text overlap, not hiring odds or
-an employer's ATS result.
+Open **Career AI** to ask how to use the app without attaching a CV. Choose a CV
+to review experience, organize skills or improve the portfolio using its saved
+content. Add a job description for an evidence-based comparison.
+Both Career AI and the writing assistant on every CV Builder page use Gemini
+through the app's authenticated Cloudflare gateway. No model download is needed.
+The API key stays on the server; the UI explains that the requested CV context
+is processed by Gemini. Conversation history is saved locally per account.
 
-Analysis and writing run on the user's device using the same local model as the
-CV builder assistant. Download the model once (about 1.12 GB); no AI service,
-subscription or API key is used. Performance depends on available device memory
-and CPU/GPU support. Conversations remain in local storage, separated by account.
-Normal saved CVs continue to use the app's configured storage and sync.
+Edits are previewed before applying, retain CV formatting, and support undo.
+Matching percentages reflect assessed evidence, not hiring probability or a
+certified ATS score. See [Gemini setup and behavior](docs/cv-ai.md).
 
-Chat can draft requested additions, wording changes and removals. Review the
-before/after proposal, then apply it to the selected CV. Saving retains the latest
-design and supports undo; conflicting CV edits or unfinished builder drafts must
-be resolved first. Other saved CVs are not replaced.
+VS Code launches both connected and offline configurations in release mode
+on physical devices. Select the phone and use F5. For browser or simulator
+debugging use `flutter run` from a terminal.
+
+## iOS
+
+The macOS workflow builds with Flutter 3.47.7, launches the app on iPhone and
+iPad simulators in both appearances and checks the rendered sign-in screen.
+Only then does it package the arm64 release as an unsigned IPA. Sign it before
+installing on a device. The bundle ID is `com.mtfooda.cvPortfolioMaker`.
+Set the public Actions variable `GOOGLE_IOS_CLIENT_ID` for native Google sign-in.
+The build script registers the matching reverse URL scheme. Email login remains
+available without the Google iOS client.
 
 ## Checks
 
 ```sh
 dart format --output=none --set-exit-if-changed .
 flutter analyze
-flutter test
-flutter build apk --debug
+flutter build apk --release --target-platform=android-arm64
 ```
 
 ## Getting Started with Flutter
@@ -135,7 +147,7 @@ typed directly; saved custom headings can be reused within the same description.
 Existing descriptions
 remain readable, and these changes need no new database migration. For the
 reported Android run problem, see [the ADB diagnostic handoff](docs/ANDROID_RUN_DIAGNOSTICS.md)
-and `tools/run_android_debug.ps1` after connecting the phone.
+and `tools/run_android_release.ps1` after connecting the phone.
 
 Shared portfolio visitors can open the public [About page](https://cvprotfolio.mtfooda.workers.dev/about)
 through the circular information icon. Developer links and official Android/web

@@ -1,10 +1,8 @@
 # Visual identity and motion
 
-The approved reference is https://swell-stick-89036913.figma.site/ . The existing
-product name remains unchanged. The current logo is the continuous CV monogram
-(proposal 4), with sky blue `#6CABDD` on a graphite `#2D333B` tile. It replaces
-the earlier document/rising-arrow mark; the UI palette below is independent.
-The reference's sample user, product name, ATS scores and AI claims are not app data.
+The [design reference](https://suds-delete-57530643.figma.site/) informed the
+dashboard layout and interactions. The product keeps the original continuous
+CV outline and product name. The mark uses layered blue gradients and highlights.
 
 ## Central design system
 
@@ -15,12 +13,11 @@ on the same theme; document/export typography remains independent.
 
 | Token | Value |
 | --- | --- |
-| Sky / Ice | `#6CABDD` / `#A9DDF5` |
-| Graphite / Silver | `#202329` / `#777D86` |
-| Signature gradient | 135 degrees: Graphite, Silver, Ice, Sky |
-| Light canvas source layers | White, `#EDF7FB`, `#D9EDF7`, Ice, Sky |
-| Dark canvas source layers | `#343A40`, `#49515A`, `#626C76`, `#87929D` |
-| Accessible light-mode link | `#286D96` |
+| Sky / Ice | `#52C9FF` / `#91DDFF` |
+| Signature gradient | `#074CCE`, `#0099ED`, `#12D8C1` |
+| Light canvas | `#F3F8FF`, `#F9FCFF`, `#ECFBFF` |
+| Dark canvas | `#222F44`, `#24344C`, `#203748` |
+| Light-mode link | `#0055B7` |
 | UI fonts | Inter (English), Tajawal (Arabic); 400, 500, 600 |
 | Spacing | 4, 8, 12, 16, 24, 32, 48 logical pixels |
 | Form / content measure | 760 / 1120 logical pixels |
@@ -28,11 +25,9 @@ on the same theme; document/export typography remains independent.
 | Desktop rail | 248 logical pixels; mirrored in RTL |
 | Interactive targets | At least 48 logical pixels high |
 
-Canvas layers are composited with a white veil in light mode and a base-gray
-veil in dark mode so normal text and link colors remain readable across every
-gradient stop. Hero surfaces use stronger blue/gray reflections with a scoped
-foreground theme for labels and outlined actions. Contrast tests include the
-decorative ice/silver layers, not just flat card backgrounds.
+The dashboard uses a 1280px maximum width. Desktop users can access secondary
+screens in the rail, toggle theme and switch languages in the header. CV covers
+use the saved name, title and paper styling. Preview opens the full document.
 
 Licensed fonts are bundled for offline rendering. Tajawal's bundled Bold face
 supplies weight 600 as well as existing 700 requests. Existing PDF/DOCX fonts and
@@ -73,12 +68,11 @@ The editable logo is `assets/branding/brand_mark.svg`. Regenerate its raster mas
 social preview, launchers, favicon and PWA icons with:
 
 ```sh
-python tools/create_identity.py
+node tools/create_identity.cjs
 dart run flutter_launcher_icons
 ```
 
-The retired JPEG source and extraction script have been removed. Regenerate
-the current identity using `tools/create_identity.py`.
+The renderer needs Node.js and Sharp. See the [build steps](../assets/branding/README.md).
 
 For feature preservation and executed QA evidence, see
 [`FEATURE_PRESERVATION_CHECKLIST.md`](../FEATURE_PRESERVATION_CHECKLIST.md) and

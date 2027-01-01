@@ -3,6 +3,7 @@
   "configurations": [
     {
       "name": "CV: Supabase",
+      "flutterMode": "release",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
@@ -11,6 +12,7 @@
     },
     {
       "name": "CV: Offline",
+      "flutterMode": "release",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",

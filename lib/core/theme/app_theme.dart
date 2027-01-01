@@ -31,18 +31,27 @@ class AppTheme {
           primary: isDark ? AppPalette.ice : AppPalette.primary,
           onPrimary: isDark ? AppPalette.primaryDark : Colors.white,
           primaryContainer: isDark
-              ? const Color(0xFF3A424B)
-              : const Color(0xFFE1F0F8),
+              ? const Color(0xFF174D77)
+              : const Color(0xFFD8ECFF),
           onPrimaryContainer: isDark ? AppPalette.ice : AppPalette.primary,
-          secondary: isDark ? const Color(0xFF7DD3FC) : AppPalette.primaryDark,
+          secondary: isDark ? const Color(0xFF58E8DC) : AppPalette.primaryDark,
           onSecondary: isDark ? const Color(0xFF082B3C) : Colors.white,
           onSurface: textPrimary,
           onSurfaceVariant: textSecondary,
           outline: isDark ? const Color(0xFF98A7B4) : const Color(0xFF6B8292),
           outlineVariant: border,
+          surfaceContainerLow: isDark
+              ? const Color(0xFF283A53)
+              : const Color(0xFFF6FAFF),
+          surfaceContainer: isDark
+              ? AppPalette.darkSurface
+              : AppPalette.lightSurface,
+          surfaceContainerHigh: isDark
+              ? const Color(0xFF374D6B)
+              : const Color(0xFFEDF6FF),
           surfaceContainerHighest: isDark
-              ? const Color(0xFF626C76)
-              : const Color(0xFFE7F1F7),
+              ? const Color(0xFF415979)
+              : const Color(0xFFE2EEFA),
           error: isDark ? const Color(0xFFFFB4AB) : const Color(0xFFB91C1C),
           onError: isDark ? const Color(0xFF690005) : Colors.white,
           surface: isDark ? AppPalette.darkSurface : AppPalette.lightSurface,
@@ -68,6 +77,9 @@ class AppTheme {
       textTheme: textTheme,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+      hoverColor: scheme.primary.withValues(alpha: .09),
+      focusColor: scheme.primary.withValues(alpha: .14),
+      highlightColor: scheme.primary.withValues(alpha: .10),
       splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -90,16 +102,10 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
-        elevation: 1,
-        shadowColor: const Color(0xFF4586AB).withValues(alpha: .12),
-        color: scheme.surface.withValues(alpha: .88),
-        shape: round(AppRadii.lg).copyWith(
-          side: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: .16)
-                : Colors.white.withValues(alpha: .9),
-          ),
-        ),
+        elevation: 0,
+        shadowColor: const Color(0xFF1262A1).withValues(alpha: .12),
+        color: scheme.surface,
+        shape: round(AppRadii.lg).copyWith(side: BorderSide(color: border)),
         margin: const EdgeInsets.only(bottom: AppSpacing.compact),
         surfaceTintColor: Colors.transparent,
       ),
@@ -108,7 +114,7 @@ class AppTheme {
         helperMaxLines: 3,
         filled: true,
         fillColor: isDark
-            ? const Color(0xFF515C66)
+            ? const Color(0xFF263A54)
             : Colors.white.withValues(alpha: .75),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
@@ -133,8 +139,8 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppPalette.accent,
-          foregroundColor: AppPalette.primaryDark,
+          backgroundColor: const Color(0xFF075FCC),
+          foregroundColor: Colors.white,
           minimumSize: const Size(48, 50),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
@@ -190,11 +196,11 @@ class AppTheme {
         elevation: 0,
         backgroundColor: scheme.surface.withValues(alpha: .94),
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppPalette.accent,
+        indicatorColor: scheme.primaryContainer,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? AppPalette.primaryDark
+                ? scheme.onPrimaryContainer
                 : textSecondary,
           ),
         ),
@@ -213,7 +219,7 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppPalette.accent,
+        color: scheme.primary,
         linearTrackColor: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadii.sm),
       ),

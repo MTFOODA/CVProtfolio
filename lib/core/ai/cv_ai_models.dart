@@ -31,8 +31,7 @@ class CvAiScope {
   }
 }
 
-/// Narrow a specific request before exposing the edit schema to a small local
-/// model. Multi-section requests still retain access to the whole CV.
+/// Limit the edit schema to the sections named in the request.
 CvAiScope cvAiRequestScope(String request) {
   final sections = <String>{};
   const patterns = {
@@ -147,7 +146,20 @@ class CvAiChange {
   factory CvAiChange.fromJson(Map<String, dynamic> json) {
     final action = json['action'];
     final section = json['section'];
-    final data = json['data'] ?? <String, dynamic>{};
+    dynamic data = json['data'] ?? <String, dynamic>{};
+    if (json.containsKey('dataJson')) {
+      final encoded = json['dataJson'];
+      if (json.containsKey('data') ||
+          encoded is! String ||
+          encoded.length > 32000) {
+        throw const CvAiFailure('invalid_proposal');
+      }
+      try {
+        data = jsonDecode(encoded);
+      } catch (_) {
+        throw const CvAiFailure('invalid_proposal');
+      }
+    }
     if (!{'add', 'update', 'remove'}.contains(action) ||
         !cvAiFields.containsKey(section) ||
         data is! Map ||
@@ -423,8 +435,7 @@ Map<String, dynamic> cvAiContext(UserProfile profile) {
   final json = jsonDecode(jsonEncode(profile.toJson())) as Map<String, dynamic>;
   json.remove('id');
   json.remove('updated_at');
-  final details = json['details'] as Map;
-  for (final key in [
+  const omitted = {
     'email',
     'phone',
     'additionalPhones',
@@ -432,15 +443,23 @@ Map<String, dynamic> cvAiContext(UserProfile profile) {
     'links',
     'linkLabels',
     'avatarUrl',
-  ]) {
-    details.remove(key);
-  }
-  for (final list in json.values.whereType<List>()) {
-    for (final item in list.whereType<Map>()) {
-      for (final key in ['media', 'imageUrl']) {
-        item.remove(key);
-      }
+    'media',
+    'imageUrl',
+    'credentialUrl',
+    'sourceUrl',
+    'demoUrl',
+    'websiteUrl',
+    'url',
+  };
+  void redact(dynamic value) {
+    if (value is Map) {
+      value.removeWhere((key, _) => omitted.contains(key));
+      value.values.forEach(redact);
+    } else if (value is List) {
+      value.forEach(redact);
     }
   }
+
+  redact(json);
   return json;
 }

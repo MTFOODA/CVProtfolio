@@ -1,9 +1,18 @@
 {
   "name": "cvprotfolio",
+  "main": "cloudflare/cv-ai.ts",
   "account_id": "191dfbad351e265b9f10d46ec543e5fd",
   "compatibility_date": "2026-11-06",
   "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ],
     "directory": "./build/web",
     "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    "SUPABASE_URL": "https://shwjiytgrgbpleoljcnk.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNod2ppeXRncmdicGxlb2xqY25rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NjAwMzQsImV4cCI6MjEwNzIzNjAzNH0.0JYUr8MUqwBVKsU8fseORbSvfuMw_X7BmbbWRcwVU7g"
   }
 }

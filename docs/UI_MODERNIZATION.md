@@ -210,7 +210,7 @@ The available VS Code daemon log contains ADB server startup failures and stale
 device-not-found errors. It has no physical-phone Dart startup trace for this
 follow-up. Per the user's instruction, the phone will be connected only after
 code checks/builds finish. Launch profiles explicitly target `lib/main.dart`;
-`tools/run_android_debug.ps1` captures a timestamped connected run log.
+`tools/run_android_release.ps1` captures a timestamped connected run log.
 See [ANDROID_RUN_DIAGNOSTICS.md](ANDROID_RUN_DIAGNOSTICS.md).
 
 Intermediate failures are retained in `build/flow-refinement-initial-full-tests.log`

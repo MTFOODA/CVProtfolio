@@ -8,7 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../app/session.dart';
 import '../../core/ai/job_match_models.dart';
-import '../../core/ai/local_cv_ai.dart';
+import '../../core/ai/cv_ai_service.dart';
+import '../../core/ai/cv_ai_errors.dart';
 import '../../core/domain/document_entity.dart';
 import '../../core/domain/enums.dart';
 import '../../core/domain/profile_models.dart';
@@ -210,7 +211,7 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
     final document = cvs.where((doc) => doc.id == state.documentId).firstOrNull;
     final fallback = ref.watch(profileProvider(owner));
     final profile = document?.profileSnapshot ?? fallback.value;
-    final ai = ref.watch(localCvAiProvider);
+    final ai = ref.watch(cvAiProvider);
     ref.listen(jobMatchProvider, (before, next) {
       if (next.conversationId != state.conversationId) return;
       if (next.assessment != null && next.assessment != before?.assessment) {
@@ -293,16 +294,13 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
               ),
               actions: [
                 IconButton(
-                  tooltip: context.ui('Local AI'),
-                  icon: const Icon(Icons.memory_outlined),
+                  tooltip: context.ui('Gemini AI'),
+                  icon: const Icon(Icons.info_outline),
                   onPressed: () => showDialog<void>(
                     context: context,
                     builder: (_) => AlertDialog(
-                      title: const UiText('Local AI'),
-                      content: _LocalModelPanel(
-                        ai: ai,
-                        controller: _controller,
-                      ),
+                      title: const UiText('Gemini AI'),
+                      content: const _AiConnectionInfo(),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
@@ -389,25 +387,83 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
                                           ],
                                         ),
                                       ),
-                                    if (_setupExpanded)
-                                      _setupCard(state, cvs, document, blocked),
-                                    if (document != null && !ai.ready)
+                                    if (_setupExpanded) ...[
                                       Padding(
-                                        padding: const EdgeInsets.only(top: 12),
-                                        child: AppGlassCard(
-                                          child: _LocalModelPanel(
-                                            ai: ai,
-                                            controller: _controller,
-                                          ),
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const UiText(
+                                              'Ask about any app feature. Select a CV for personalized advice. Gemini receives your question and the selected CV text when you send.',
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 6,
+                                              children: [
+                                                for (final (label, question) in [
+                                                  if (document == null) ...[
+                                                    (
+                                                      'Import and export',
+                                                      'How do I import an existing CV, check the result and export it as a PDF?',
+                                                    ),
+                                                    (
+                                                      'Share my portfolio',
+                                                      'How do I publish a password-protected portfolio and share its link?',
+                                                    ),
+                                                  ] else ...[
+                                                    (
+                                                      'Review my experience',
+                                                      'Suggest three improvements based on my actual experience and projects. Quote the entry behind each suggestion and ask about any missing results.',
+                                                    ),
+                                                    (
+                                                      'Organize my skills',
+                                                      'How should I group my existing skills based on my projects and experience? Explain where to set the groups.',
+                                                    ),
+                                                    (
+                                                      'Improve my portfolio',
+                                                      'Which of my projects should I highlight in my portfolio and how can I present them better?',
+                                                    ),
+                                                  ],
+                                                ])
+                                                  ActionChip(
+                                                    label: UiText(label),
+                                                    onPressed:
+                                                        blocked ||
+                                                            !ai.ready ||
+                                                            document?.id !=
+                                                                state
+                                                                    .documentId ||
+                                                            document != null &&
+                                                                profile == null
+                                                        ? null
+                                                        : () => _controller.guide(
+                                                            context.ui(
+                                                              question,
+                                                            ),
+                                                            language: context
+                                                                .languageCode,
+                                                            document: document,
+                                                            profile: profile,
+                                                          ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ],
                                         ),
                                       ),
+                                      _setupCard(state, cvs, document, blocked),
+                                    ],
                                     if (state.error != null)
                                       Padding(
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 12,
                                         ),
                                         child: UiText(
-                                          _errorText(state.error!),
+                                          cvAiErrorText(state.error!),
                                           style: TextStyle(
                                             color: Theme.of(context)
                                                 .colorScheme
@@ -505,18 +561,12 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
                                         ),
                                         child: Column(
                                           children: [
-                                            LinearProgressIndicator(
-                                              value: ai.loading
-                                                  ? ai.progress
-                                                  : null,
-                                            ),
+                                            const LinearProgressIndicator(),
                                             const SizedBox(height: 8),
                                             UiText(
                                               state.busy && !ai.busy
                                                   ? 'Saving your CV…'
-                                                  : ai.loading
-                                                  ? 'Downloading / loading the model…'
-                                                  : 'Thinking on your device…',
+                                                  : 'Generating suggestions with Gemini...',
                                             ),
                                             if (_controller.ownsInference)
                                               TextButton(
@@ -542,21 +592,29 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
                           blocked: blocked,
                           canSend:
                               ai.ready &&
-                              document != null &&
-                              profile != null &&
-                              state.documentId == document.id,
+                              (state.documentId == null ||
+                                  document != null &&
+                                      profile != null &&
+                                      state.documentId == document.id),
                           onAttach: _importCv,
                           onChange: () => _chooseCv(cvs),
                           onRemove: _controller.clearSelection,
                           onSend: () async {
-                            if (document == null ||
-                                profile == null ||
-                                _request.text.trim().isEmpty) {
-                              return;
-                            }
+                            if (_request.text.trim().isEmpty) return;
                             final request = _request.text;
                             _request.clear();
-                            await _controller.send(document, profile, request);
+                            if (document == null) {
+                              await _controller.guide(
+                                request,
+                                language: context.languageCode,
+                              );
+                            } else if (profile != null) {
+                              await _controller.send(
+                                document,
+                                profile,
+                                request,
+                              );
+                            }
                           },
                         ),
                       ],
@@ -698,6 +756,8 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          const _AiConnectionInfo(),
+          const SizedBox(height: 12),
           FilledButton.icon(
             key: const ValueKey('job-match-analyze'),
             icon: const Icon(Icons.auto_awesome),
@@ -706,7 +766,7 @@ class _JobMatchScreenState extends ConsumerState<JobMatchScreen> {
                 blocked ||
                     document == null ||
                     profile == null ||
-                    !ref.read(localCvAiProvider).ready ||
+                    !ref.read(cvAiProvider).ready ||
                     state.jobDescription.trim().length < 20
                 ? null
                 : () => _controller.analyze(

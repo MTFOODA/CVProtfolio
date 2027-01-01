@@ -4,8 +4,6 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     & flutter pub get
     if ($LASTEXITCODE -ne 0) { throw 'Flutter dependencies failed.' }
-    & dart run llamadart:web_setup
-    if ($LASTEXITCODE -ne 0) { throw 'Local AI browser runtime setup failed.' }
     $buildArguments = @('build', 'web', '--release', '--no-wasm-dry-run')
     if ($ShareBaseUrl) {
         $parsed = [Uri]$ShareBaseUrl

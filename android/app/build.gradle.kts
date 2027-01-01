@@ -27,6 +27,19 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Keep plugin JNI libraries aligned with the selected Flutter engine.
+        // Otherwise an arm64 APK also advertises x86_64 and 32-bit ARM.
+        val targetAbi = when (project.findProperty("target-platform")) {
+            "android-arm64" -> "arm64-v8a"
+            "android-arm" -> "armeabi-v7a"
+            "android-x64" -> "x86_64"
+            else -> null
+        }
+        if (targetAbi != null && project.findProperty("split-per-abi") != "true") {
+            ndk.abiFilters.clear()
+            ndk.abiFilters.add(targetAbi)
+        }
     }
 
     buildTypes {

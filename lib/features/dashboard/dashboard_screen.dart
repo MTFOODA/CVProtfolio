@@ -1,3 +1,4 @@
+import 'dashboard_art.dart';
 import '../about/about_app_screen.dart';
 import '../../core/design/app_icons.dart';
 
@@ -52,6 +53,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         ? 4
         : ref.watch(dashboardTabProvider);
     return AppNavigationShell(
+      railFooter: const _LibraryLinks(),
       body: AppContentTransition(
         identity: tab,
         child: IndexedStack(
@@ -111,6 +113,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
+class _LibraryLinks extends StatelessWidget {
+  const _LibraryLinks();
+
+  @override
+  Widget build(BuildContext context) {
+    final links = [
+      (Icons.dashboard_customize_outlined, 'templates', '/templates'),
+      (AppIcons.person, 'profile', '/profile'),
+      (
+        AppIcons.certificate,
+        'certificates',
+        '/settings/credentials/certificates',
+      ),
+      (AppIcons.courses, 'courses', '/settings/credentials/courses'),
+      (AppIcons.infoOutline, 'aboutApp', '/about'),
+    ];
+    return SizedBox(
+      width: AppBreakpoints.railWidth - 24,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Divider(height: 32),
+          for (final (icon, label, path) in links)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              minVerticalPadding: 6,
+              leading: Icon(icon, size: 21),
+              title: Text(
+                context.tr(label),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              onTap: () => context.push(path),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The scrollable Home tab: greeting, statistics, CVs and profile completion.
 class _DashboardHome extends ConsumerStatefulWidget {
   const _DashboardHome();
@@ -121,6 +162,13 @@ class _DashboardHome extends ConsumerStatefulWidget {
 
 class _DashboardHomeState extends ConsumerState<_DashboardHome> {
   bool _importing = false;
+  final _search = TextEditingController();
+  String _query = '';
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     final userId = ref.read(sessionProvider2).value?.id;
@@ -157,142 +205,208 @@ class _DashboardHomeState extends ConsumerState<_DashboardHome> {
       sharesAsync.value ?? const <DocumentShare>[],
     );
 
+    final filtered = cvs
+        .where(
+          (doc) =>
+              doc.title.toLowerCase().contains(_query.trim().toLowerCase()),
+        )
+        .toList();
+    final completion = profileAsync.value == null
+        ? 0
+        : profileCompletion(profileAsync.value!);
+    final stats = [
+      _StatCard(
+        icon: AppIcons.document,
+        label: context.tr('cvCreated'),
+        value: '${cvs.length}',
+      ),
+      _StatCard(
+        key: const ValueKey('portfolio-views-stat'),
+        icon: AppIcons.preview,
+        label: context.tr('portfolioViews'),
+        value: '$portfolioViews',
+      ),
+      _StatCard(
+        key: const ValueKey('downloads-stat'),
+        icon: AppIcons.download,
+        label: context.tr('downloads'),
+        value: '$downloads',
+      ),
+      _StatCard(
+        icon: AppIcons.person,
+        label: context.tr('profileCompletion'),
+        value: '$completion%',
+        progress: completion / 100,
+        onTap: () => context.push('/profile'),
+      ),
+    ];
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSpacing.contentWidth),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
-            children: [
-              _DashboardHeader(
-                name: profileAsync.value?.details.fullName ?? user?.displayName,
-                avatarUrl: profileAsync.value?.details.avatarUrl,
-                onSettings: () => context.go('/settings'),
-                onProfile: () => context.push('/profile'),
-                onBuild: () => _createCv(userId),
-                onImport: () => _importCv(userId),
-                onResumeImport: importDraft == null
-                    ? null
-                    : () => _resumeImport(userId),
-                onPortfolio: () => context.push('/portfolio'),
-              ),
-              Padding(
-                padding: AppSpacing.pagePadding(context),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children:
-                      [
-                            IntrinsicHeight(
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: LayoutBuilder(
+              builder: (context, size) {
+                final wide = size.maxWidth >= 820;
+                final columns = size.maxWidth >= 760 ? 2 : 1;
+                final statColumns = wide ? 4 : 2;
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: AppSpacing.pagePadding(context),
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _DashboardHeader(
+                          name:
+                              profileAsync.value?.details.fullName ??
+                              user?.displayName,
+                          avatarUrl: profileAsync.value?.details.avatarUrl,
+                          onSettings: () => context.go('/settings'),
+                          onProfile: () => context.push('/profile'),
+                          onBuild: () => _createCv(userId),
+                          onImport: () => _importCv(userId),
+                          onResumeImport: importDraft == null
+                              ? null
+                              : () => _resumeImport(userId),
+                          onPortfolio: () => context.push('/portfolio'),
+                        ),
+                        const SizedBox(height: 16),
+                        for (var start = 0; start < 4; start += statColumns)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: IntrinsicHeight(
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Expanded(
-                                    child: _StatCard(
-                                      icon: AppIcons.document,
-                                      label: context.tr('cvCreated'),
-                                      value: '${cvs.length}',
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    child: _StatCard(
-                                      icon: AppIcons.preview,
-                                      key: const ValueKey(
-                                        'portfolio-views-stat',
+                                  for (
+                                    var i = start;
+                                    i < start + statColumns;
+                                    i++
+                                  ) ...[
+                                    if (i > start) const SizedBox(width: 12),
+                                    Expanded(
+                                      child: AppReveal(
+                                        index: i + 1,
+                                        child: stats[i],
                                       ),
-                                      label: context.tr('portfolioViews'),
-                                      value: '$portfolioViews',
                                     ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    child: _StatCard(
-                                      icon: AppIcons.download,
-                                      key: const ValueKey('downloads-stat'),
-                                      label: context.tr('downloads'),
-                                      value: '$downloads',
-                                    ),
-                                  ),
+                                  ],
                                 ],
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.lg),
-                            Row(
-                              children: [
-                                Text(
-                                  context.tr('myCvs'),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                                const Spacer(),
-                                TextButton.icon(
-                                  onPressed: () => _createCv(userId),
-                                  icon: const Icon(AppIcons.add, size: 18),
-                                  label: Text(context.tr('add')),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            if (documentsAsync.isLoading && documents.isEmpty)
-                              const Padding(
-                                padding: EdgeInsets.all(AppSpacing.xl),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              )
-                            else if (documentsAsync.hasError)
-                              Card(
-                                child: ListTile(
-                                  leading: const Icon(AppIcons.errorOutline),
-                                  title: Text(context.tr('errorGeneric')),
-                                  trailing: TextButton(
-                                    onPressed: () => ref.invalidate(
-                                      documentsProvider(userId),
-                                    ),
-                                    child: Text(context.tr('retry')),
-                                  ),
-                                ),
-                              )
-                            else if (cvs.isEmpty)
-                              _EmptyCard(
-                                icon: AppIcons.projects,
-                                title: context.tr('noCvs'),
-                                body: context.tr('noCvsBody'),
-                                actionLabel: context.tr('createCv'),
-                                onAction: () => _createCv(userId),
-                              )
-                            else
-                              for (final cv in cvs)
-                                _CvTile(
-                                  document: cv,
-                                  onPreview: () => _preview(cv),
-                                  onEdit: () => _edit(cv),
-                                  onDuplicate: () => _duplicate(userId, cv),
-                                  onDelete: () => _delete(userId, cv),
-                                ),
-                            const SizedBox(height: AppSpacing.lg),
-                            _ProfileStrength(
-                              profile: profileAsync.value,
-                              onEdit: () => context.push('/profile'),
-                            ),
-                          ]
-                          .map(
-                            (child) => child is SizedBox
-                                ? child
-                                : AppReveal(child: child),
-                          )
-                          .toList(),
-                ),
-              ),
-            ].map((child) => AppReveal(child: child)).toList(),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.tr('myCvs'),
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        if (wide && cvs.isNotEmpty)
+                          SizedBox(width: 240, child: _searchBox()),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: () => _createCv(userId),
+                          icon: const Icon(AppIcons.add, size: 18),
+                          label: Text(context.tr('add')),
+                        ),
+                      ],
+                    ),
+                    if (!wide && cvs.isNotEmpty) _searchBox(),
+                    const SizedBox(height: 12),
+                    if (documentsAsync.isLoading && documents.isEmpty)
+                      const AppSkeleton()
+                    else if (documentsAsync.hasError)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(AppIcons.errorOutline),
+                          title: Text(context.tr('errorGeneric')),
+                          trailing: TextButton(
+                            onPressed: () =>
+                                ref.invalidate(documentsProvider(userId)),
+                            child: Text(context.tr('retry')),
+                          ),
+                        ),
+                      )
+                    else if (cvs.isEmpty)
+                      _EmptyCard(
+                        icon: AppIcons.projects,
+                        title: context.tr('noCvs'),
+                        body: context.tr('noCvsBody'),
+                        actionLabel: context.tr('createCv'),
+                        onAction: () => _createCv(userId),
+                      )
+                    else if (filtered.isEmpty)
+                      Center(child: Text(context.tr('noMatchingCvs')))
+                    else
+                      for (
+                        var start = 0;
+                        start < filtered.length;
+                        start += columns
+                      )
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (var i = start; i < start + columns; i++) ...[
+                              if (i > start) const SizedBox(width: 16),
+                              Expanded(
+                                child: i >= filtered.length
+                                    ? const SizedBox.shrink()
+                                    : _tile(filtered[i], i),
+                              ),
+                            ],
+                          ],
+                        ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _tile(CvDocument doc, int index) => AppReveal(
+    key: ValueKey(doc.id),
+    index: index,
+    child: _CvTile(
+      document: doc,
+      reverse: index.isOdd,
+      onPreview: () => _preview(doc),
+      onEdit: () => _edit(doc),
+      onDuplicate: () => _duplicate(doc.ownerId, doc),
+      onDelete: () => _delete(doc.ownerId, doc),
+    ),
+  );
+
+  Widget _searchBox() => TextField(
+    key: const ValueKey('cv-title-search'),
+    controller: _search,
+    onChanged: (value) => setState(() => _query = value),
+    decoration: InputDecoration(
+      hintText: context.tr('search'),
+      prefixIcon: const Icon(AppIcons.search, size: 20),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      suffixIcon: _query.isEmpty
+          ? null
+          : IconButton(
+              tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+              icon: const Icon(AppIcons.close),
+              onPressed: () {
+                _search.clear();
+                setState(() => _query = '');
+              },
+            ),
+    ),
+  );
 
   Future<void> _importCv(String userId) async {
     if (_importing) return;
@@ -409,253 +523,380 @@ class _DashboardHeader extends StatelessWidget {
     final avatar = avatarUrl?.trim() ?? '';
     final parts = (name ?? '').trim().split(RegExp(r'\s+'));
     final first = parts.isEmpty ? '' : parts.first;
-    return Padding(
-      padding: AppSpacing.pagePadding(context).copyWith(bottom: 0),
-      child: AppHeroSurface(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final identity = Row(
-                    children: [
-                      AppInteractive(
-                        child: InkWell(
-                          onTap: onProfile,
-                          borderRadius: BorderRadius.circular(28),
-                          child: Tooltip(
-                            message: context.tr('profileDetails'),
-                            child: CircleAvatar(
-                              radius: 24,
-                              backgroundColor: AppPalette.accent,
-                              backgroundImage: avatar.isNotEmpty
-                                  ? NetworkImage(avatar)
-                                  : null,
-                              child: avatar.isEmpty
-                                  ? Text(
-                                      first.isEmpty
-                                          ? '?'
-                                          : first[0].toUpperCase(),
-                                      style: const TextStyle(
-                                        color: AppPalette.primaryDark,
-                                        fontWeight: AppTypography.semibold,
-                                        fontSize: 20,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final desktop = MediaQuery.sizeOf(context).width >= AppBreakpoints.desktop;
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        FilledButton.icon(
+          onPressed: onBuild,
+          icon: const Icon(AppIcons.add, size: 19),
+          label: Text(context.tr('buildCv')),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            backgroundColor: scheme.surface.withValues(alpha: .78),
+            side: BorderSide.none,
+          ),
+          onPressed: onImport,
+          icon: const Icon(Icons.file_upload_outlined, size: 19),
+          label: Text(context.tr('importCv')),
+        ),
+        if (onResumeImport != null)
+          FilledButton.tonalIcon(
+            key: const ValueKey('resume-import-draft'),
+            onPressed: onResumeImport,
+            icon: const Icon(Icons.edit_note_outlined, size: 20),
+            label: Text(context.tr('resumeImportedCv')),
+          ),
+      ],
+    );
+    final quick = [
+      (AppIcons.portfolio, context.tr('portfolio'), onPortfolio),
+      (
+        Icons.dashboard_customize_outlined,
+        context.tr('templates'),
+        () => context.push('/templates'),
+      ),
+      (
+        AppIcons.autoAwesome,
+        context.ui('Career AI'),
+        () => context.push('/job-match'),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            AppInteractive(
+              child: InkWell(
+                onTap: onProfile,
+                borderRadius: BorderRadius.circular(28),
+                child: Tooltip(
+                  message: context.tr('profileDetails'),
+                  child: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: scheme.primaryContainer,
+                    foregroundColor: scheme.onPrimaryContainer,
+                    backgroundImage: avatar.isNotEmpty
+                        ? NetworkImage(avatar)
+                        : null,
+                    child: avatar.isEmpty
+                        ? Text(
+                            first.isEmpty
+                                ? '?'
+                                : first.characters.first.toUpperCase(),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('welcomeBack'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Text(
+                    first.isEmpty ? context.tr('dashboard') : first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (desktop) const _Preferences(),
+            const AppInfoButton(buttonKey: ValueKey('home-app-about')),
+            IconButton(
+              key: const ValueKey('home-settings'),
+              tooltip: context.tr('settings'),
+              icon: const Icon(AppIcons.settings),
+              onPressed: onSettings,
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final wide = bounds.maxWidth >= 780;
+            final heroWidth = wide
+                ? (bounds.maxWidth - 18) * .7 - 56
+                : bounds.maxWidth - 36;
+            final large = heroWidth >= 460;
+            final copy = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  children: [
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: AppGradients.signature,
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox.square(dimension: 10),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        kAppDisplayName,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: scheme.onSurface,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  context.tr('careerChapter'),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: large ? 34 : 24,
+                    height: 1.24,
+                  ),
+                ),
+              ],
+            );
+            final art = Hero(
+              tag: 'app-brand-mark',
+              child: DashboardEmblem(
+                size: large
+                    ? (heroWidth * .30).clamp(140.0, 225.0)
+                    : heroWidth * .30,
+              ),
+            );
+            final hero = AppHeroSurface(
+              padding: EdgeInsets.all(wide ? 28 : 18),
+              child: large
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              copy,
+                              const SizedBox(height: 24),
+                              actions,
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        art,
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            UiText(
-                              '${context.tr('welcomeBack')},',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  first.isEmpty
-                                      ? context.tr('dashboard')
-                                      : first,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium,
-                                ),
-                              ),
-                            ),
+                            Expanded(child: copy),
+                            const SizedBox(width: 10),
+                            art,
                           ],
                         ),
-                      ),
-                    ],
-                  );
-                  final actions = Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadii.sm),
-                        child: Hero(
-                          tag: 'app-brand-mark',
-                          child: Image.asset(
-                            kAppLogoAsset,
-                            width: 36,
-                            height: 36,
-                            semanticLabel: kAppDisplayName,
+                        const SizedBox(height: 16),
+                        actions,
+                      ],
+                    ),
+            );
+            final shortcuts = AppGlassCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Text(
+                    context.tr('quickActions'),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  for (final (icon, label, callback) in quick)
+                    AppInteractive(
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        minVerticalPadding: 6,
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 19,
+                            color: scheme.onPrimaryContainer,
                           ),
                         ),
+                        title: Text(label, style: theme.textTheme.titleSmall),
+                        trailing: const Icon(AppIcons.next, size: 18),
+                        onTap: callback,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      const AppInfoButton(
-                        buttonKey: ValueKey('home-app-about'),
-                      ),
-                      IconButton(
-                        key: const ValueKey('home-settings'),
-                        tooltip: context.tr('settings'),
-                        icon: const Icon(AppIcons.settings),
-                        onPressed: onSettings,
-                      ),
-                    ],
-                  );
-                  if (constraints.maxWidth < 480) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: actions,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        identity,
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: identity),
-                      const SizedBox(width: AppSpacing.md),
-                      actions,
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                context.tr('careerChapter'),
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.compact,
-                runSpacing: AppSpacing.compact,
-                children: [
-                  FilledButton.icon(
-                    onPressed: onBuild,
-                    icon: const Icon(AppIcons.edit, size: 18),
-                    label: Text(context.tr('buildCv')),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onPortfolio,
-                    icon: const Icon(AppIcons.link, size: 18),
-                    label: Text(context.tr('portfolio')),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: onImport,
-                    icon: const Icon(Icons.upload_file_outlined, size: 18),
-                    label: Text(context.tr('importCv')),
-                  ),
-                  if (onResumeImport != null)
-                    FilledButton.tonalIcon(
-                      key: const ValueKey('resume-import-draft'),
-                      onPressed: onResumeImport,
-                      icon: const Icon(Icons.edit_note_outlined, size: 20),
-                      label: Text(context.tr('resumeImportedCv')),
                     ),
                 ],
               ),
-            ],
+            );
+            if (!wide) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [hero, const SizedBox(height: 14), shortcuts],
+              );
+            }
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 7, child: hero),
+                  const SizedBox(width: 18),
+                  Expanded(flex: 3, child: shortcuts),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _Preferences extends ConsumerWidget {
+  const _Preferences();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> save(Future<void> Function() update) async {
+      try {
+        await update();
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(context.tr('errorGeneric'))));
+        }
+      }
+    }
+
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: context.tr('language'),
+          icon: const Icon(AppIcons.web),
+          onPressed: () => save(
+            () => ref
+                .read(localeProvider.notifier)
+                .setLocale(context.languageCode == 'ar' ? 'en' : 'ar'),
           ),
         ),
-      ),
+        IconButton(
+          tooltip: context.tr('theme'),
+          icon: Icon(
+            dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          ),
+          onPressed: () => save(
+            () => ref
+                .read(themeModeProvider.notifier)
+                .setMode(dark ? 'light' : 'dark'),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _ProfileStrength extends StatelessWidget {
-  const _ProfileStrength({required this.profile, required this.onEdit});
-  final UserProfile? profile;
-  final VoidCallback onEdit;
-  @override
-  Widget build(BuildContext context) {
-    final completion = profile == null ? 0 : profileCompletion(profile!);
-    return AppGlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr('profileCompletion'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              Text(
-                '$completion%',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: completion / 100),
-            duration: AppMotion.reduced(context)
-                ? Duration.zero
-                : AppMotion.lighting,
-            builder: (_, value, _) =>
-                LinearProgressIndicator(value: value, minHeight: 8),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextButton.icon(
-            onPressed: onEdit,
-            icon: const Icon(AppIcons.person),
-            label: Text(context.tr('profileDetails')),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A single dashboard statistic.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     super.key,
     required this.icon,
     required this.label,
     required this.value,
+    this.progress,
+    this.onTap,
   });
-
   final IconData icon;
   final String label;
   final String value;
-
+  final double? progress;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: AppSpacing.xs),
-            Text(value, style: Theme.of(context).textTheme.headlineSmall),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall,
-              maxLines: 2,
-            ),
-          ],
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final card = Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 20, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.reduced(context)
+                          ? Duration.zero
+                          : AppMotion.standard,
+                      child: Align(
+                        key: ValueKey(value),
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          value,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(label, style: theme.textTheme.bodyMedium),
+              if (progress != null) ...[
+                const SizedBox(height: 6),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: progress),
+                  duration: AppMotion.reduced(context)
+                      ? Duration.zero
+                      : AppMotion.lighting,
+                  curve: AppMotion.curve,
+                  builder: (_, v, _) =>
+                      LinearProgressIndicator(value: v, minHeight: 5),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
+    return onTap == null ? card : AppInteractive(child: card);
   }
 }
 
-/// One CV row: title, last-updated date, preview, edit and a more menu.
-class _CvTile extends StatelessWidget {
+class _CvTile extends StatefulWidget {
+  final bool reverse;
   const _CvTile({
+    required this.reverse,
     required this.document,
     required this.onPreview,
     required this.onEdit,
@@ -670,96 +911,135 @@ class _CvTile extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
+  State<_CvTile> createState() => _CvTileState();
+}
+
+class _CvTileState extends State<_CvTile> {
+  bool _hovered = false;
+  bool _focused = false;
+  @override
   Widget build(BuildContext context) {
+    final document = widget.document;
     final updated = prettyDate(
       document.updatedAtIso,
       languageCode: context.languageCode,
     );
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.xs,
-          AppSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadii.sm),
-              ),
-              child: Icon(
-                AppIcons.document,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
+    final theme = Theme.of(context);
+    final active = _hovered || _focused;
+    final duration = AppMotion.reduced(context)
+        ? Duration.zero
+        : AppMotion.standard;
+    return Focus(
+      canRequestFocus: false,
+      onFocusChange: (v) => setState(() => _focused = v),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: AnimatedContainer(
+          duration: duration,
+          curve: AppMotion.curve,
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(9),
+          transform: Matrix4.translationValues(
+            0,
+            active && !AppMotion.reduced(context) ? -4 : 0,
+            0,
+          ),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+            border: Border.all(
+              color: active
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant,
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    document.title,
-                    style: Theme.of(context).textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (updated.isNotEmpty)
-                    UiText(
-                      '${context.tr('lastUpdated')}: $updated',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: context.tr('previewCv'),
-              icon: const Icon(AppIcons.preview, size: 20),
-              onPressed: onPreview,
-            ),
-            IconButton(
-              tooltip: context.tr('editCv'),
-              icon: const Icon(AppIcons.edit, size: 20),
-              onPressed: onEdit,
-            ),
-            PopupMenuButton<String>(
-              tooltip: context.tr('moreActions'),
-              onSelected: (value) {
-                switch (value) {
-                  case 'duplicate':
-                    onDuplicate();
-                  case 'delete':
-                    onDelete();
-                  case 'preview':
-                    onPreview();
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'preview',
-                  child: Text(context.tr('previewCv')),
-                ),
-                PopupMenuItem(
-                  value: 'duplicate',
-                  child: Text(context.tr('duplicateCv')),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    context.tr('deleteCv'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+            boxShadow: active ? AppShadows.surface(theme.brightness) : const [],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: widget.onPreview,
+                  child: Semantics(
+                    label: document.title,
+                    child: CvCover(
+                      document: document,
+                      active: active,
+                      reverse: widget.reverse,
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            document.title,
+                            style: theme.textTheme.titleMedium,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (updated.isNotEmpty)
+                            UiText(
+                              '${context.tr("lastUpdated")}: $updated',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.tr('previewCv'),
+                      icon: const Icon(AppIcons.preview, size: 20),
+                      onPressed: widget.onPreview,
+                    ),
+                    IconButton(
+                      tooltip: context.tr('editCv'),
+                      icon: const Icon(AppIcons.edit, size: 20),
+                      onPressed: widget.onEdit,
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: context.tr('moreActions'),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'duplicate':
+                            widget.onDuplicate();
+                          case 'delete':
+                            widget.onDelete();
+                          case 'preview':
+                            widget.onPreview();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'preview',
+                          child: Text(context.tr('previewCv')),
+                        ),
+                        PopupMenuItem(
+                          value: 'duplicate',
+                          child: Text(context.tr('duplicateCv')),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(
+                            context.tr('deleteCv'),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

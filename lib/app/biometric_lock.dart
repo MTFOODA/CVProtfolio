@@ -211,11 +211,11 @@ class BiometricLockController extends Notifier<BiometricLockState> {
     }
   }
 
-  void onBackground({bool forceLock = false}) {
+  void onBackground({bool forceLock = false, bool temporary = false}) {
     _epoch++;
     state = state.copyWith(
       foreground: false,
-      locked: forceLock || _externalActivityDepth == 0
+      locked: forceLock || (!temporary && _externalActivityDepth == 0)
           ? state.enabled || state.locked
           : state.locked,
     );
