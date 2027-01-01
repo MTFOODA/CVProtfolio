@@ -70,9 +70,3 @@ credential file was also removed.
   links outside this local test.
 
 Repeat read-only deployment checks with `python tools/check_supabase.py`.
-`tools/live_auth_audit.py begin --email ADDRESS` creates one disposable test
-account and sends its confirmation email; `verify` requires that account to
-have been confirmed and exercises only its synthetic data. `cleanup` revokes
-the disposable account's sessions, removes that account and deletes the local
-generated credentials. It refuses to remove accounts outside a `+cv-audit-`
-alias. The tool never prints passwords or tokens.

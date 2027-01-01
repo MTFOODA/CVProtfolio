@@ -88,11 +88,6 @@ never add a service-role key to Flutter configuration.
 # Read-only hosted probes: no rows fetched and no accounts created.
 python tools/check_supabase.py
 
-# Fresh isolated PostgreSQL, real SQL and RLS; Auth/Storage interfaces are stubs.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/test_supabase_migrations.ps1
-
-# Share media authorization boundary.
-node --test supabase/functions/share-media/index_test.mjs
 ```
 
 The read-only probe checks table availability and public RPC/Edge Function

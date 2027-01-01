@@ -129,7 +129,7 @@ entries. It never inherits a saved profile's name, photo, links or entries.
 The pipeline is pure Dart with no native code, so it has the same behaviour on
 Android, Web and Windows. This was verified by the Dart unit tests (VM). The
 platform builds and the file picker on each platform were not run as part of
-this change, and iOS, macOS and Linux folders do not exist in this project.
+this change, and macOS and Linux folders do not exist in this project.
 
 ## Known limitations
 

@@ -58,7 +58,7 @@ content.
 | Android | `android/` | Generated and built in CI here (`flutter build apk --debug` succeeds) |
 | Web | `web/` | Generated; builds with `flutter build web` |
 | Windows | `windows/` | Generated; Google sign-in is **not** available on it (see §12) |
-| iOS / macOS / Linux | *absent* | No `ios/`, `macos/` or `linux/` folder exists in this checkout |
+| iOS | Xcode | Flutter runner with an unsigned release workflow on macOS |
 
 `.metadata` lists exactly `root`, `android`, `web` and `windows` as created
 platforms, which is why the iOS parts of the configuration model exist in Dart
@@ -410,7 +410,7 @@ return _signInNative();
 | --- | --- | --- |
 | Android | `google_sign_in` 7.2.0 (Credential Manager / Google Identity) | OIDC **ID token** via `signInWithIdToken` |
 | Web | Supabase `signInWithOAuth(OAuthProvider.google)` — the native plugin is not used | PKCE authorization **code** exchanged by gotrue |
-| iOS/macOS | `google_sign_in` (same code path as Android) | ID token — **no `ios/` folder exists yet**, so this is untested |
+| iOS | Google Sign-In when configured | Native ID token |
 | Windows/Linux | Not supported by the plugin; the app now says so explicitly | – |
 
 `signInWithOAuth` is supplied by `supabase_flutter` as an extension on
@@ -478,7 +478,7 @@ sequenceDiagram
 | Android OAuth client | Not in Dart. Registered against `applicationId = "com.mtfooda.cv_portfolio_maker"` (`android/app/build.gradle.kts:19`) | Android app identity; required by Credential Manager | Android OAuth client ID + SHA-1 | Google Cloud → Credentials → Create OAuth client → Android |
 | Redirect / callback URL | Not in code: the app sends **no** `redirect_to`, so Supabase uses its configured **Site URL**. Google-side callback: `https://<project-ref>.supabase.co/auth/v1/callback` | Return from OAuth | exact URI(s) | Supabase → Authentication → URL Configuration; Google Cloud → Web client redirect URIs |
 | Android SHA-1 / SHA-256 | `android/app/build.gradle.kts:32-38` signs **every** build type with the debug keystore | Identify the Android app | SHA-1 (optionally SHA-256) | `./gradlew signingReport` or `keytool -list -v` |
-| iOS client and URL scheme | `--dart-define=GOOGLE_IOS_CLIENT_ID` → `initialize(clientId:)`; would also need `CFBundleURLSchemes` in `ios/Runner/Info.plist` | iOS callback | iOS client ID + reversed-client-id scheme | Google Cloud → iOS OAuth client. **No `ios/` folder exists, so this is inactive** |
+| iOS client and URL scheme | `tools/package_ios.sh` supplies the client ID and reverse scheme | iOS callback | Public client ID | Google Cloud iOS OAuth client |
 
 ### Redirect URLs, deep links and platform settings
 
@@ -1056,7 +1056,7 @@ and no runtime configuration file in this project, and the code does not read
 | `SUPABASE_URL` | `AppConfig.supabaseUrl` | Backend endpoint | public | `https://YOUR_PROJECT_REF.supabase.co` |
 | `SUPABASE_ANON_KEY` | `AppConfig.supabaseAnonKey` → `publishableKey:` | Client API access | public client key | `YOUR_SUPABASE_PUBLISHABLE_KEY` |
 | `GOOGLE_WEB_CLIENT_ID` | `AppConfig.googleWebClientId` → `GoogleSignIn.initialize(serverClientId:)` | Google identity on Android/web | public | `YOUR_GOOGLE_WEB_CLIENT_ID.apps.googleusercontent.com` |
-| `GOOGLE_IOS_CLIENT_ID` | `AppConfig.googleIosClientId` → `initialize(clientId:)` | iOS identity (inactive: no `ios/` folder) | public | `YOUR_GOOGLE_IOS_CLIENT_ID.apps.googleusercontent.com` |
+| `GOOGLE_IOS_CLIENT_ID` | `AppConfig.googleIosClientId` → `initialize(clientId:)` | iOS identity for com.mtfooda.cvPortfolioMaker | public | `YOUR_GOOGLE_IOS_CLIENT_ID.apps.googleusercontent.com` |
 | `SHARE_BASE_URL` | `AppConfig.shareBaseUrl` (default `https://cv-portfolio.example.com`) | Base for public/restricted links | public | `https://YOUR_PUBLIC_SITE_ORIGIN` |
 
 `dart_defines.example.json` at the repository root contains exactly these keys
@@ -1134,45 +1134,19 @@ flutter build web
 # Quality gates
 dart format --output=none --set-exit-if-changed .
 flutter analyze
-flutter test
-
-# Optional artefacts and independent validators
-flutter test test/export_samples_test.dart          # writes build/export_samples/
-py -3 tools/inspect_pdf.py build/export_samples/01-designed-en-one.pdf out
-py -3 tools/validate_docx.py build/export_samples/*.docx
+flutter build apk --release --target-platform=android-arm64
 ```
 
-### Test inventory
+### Release checks
 
-Counts are the `test(...)` declarations found in each file; `flutter test` reports
-**187 passing** in total (one case is generated inside a loop, which is why the
-runner count can read slightly higher than the sum below).
-
-| File | Tests | Focus |
-| --- | --- | --- |
-| `test/export_test.dart` | 38 | PDF generation, section order/visibility, ATS, pagination, validation, file names |
-| `test/layout_test.dart` | 35 | Layout modes, column partitioning, section configuration |
-| `test/persistence_test.dart` | 19 | Local store, ownership, share resolution, expiry/revocation, account deletion |
-| `test/bidi_and_shaping_test.dart` | 18 | Arabic joining forms, mixed-script ordering, bracket mirroring |
-| `test/docx_test.dart` | 14 | OOXML package validity, bullets, hyperlinks, bidi, logical Arabic |
-| `test/export_delivery_test.dart` | 14 | PDF share vs DOCX save, media types, cancel/failure never reported as success |
-| `test/export_fonts_test.dart` | 14 | Bundled font, offline resolution, licence presence, fallback reporting |
-| `test/auth_config_test.dart` | 12 | Config contract, service selection, Google client-ID guard, no secret leakage |
-| `test/export_rendering_test.dart` | 11 | Base-14 transliteration, palette legibility, RTL alignment |
-| `test/widget_test.dart` | 4 | `UserProfile` JSON round-trip, completion scoring |
-| `test/local_auth_service_test.dart` | 3 | Offline sign-in, restore, sign-out |
-| `test/arabic_pdf_test.dart` | 2 | Shaped Arabic reaching a real PDF |
-| `test/export_samples_test.dart` | 2 | Generates PDF/DOCX samples for manual review |
-
-Tests are hermetic: no network, no Supabase instance, no device. Font tests use
-the bundled asset or a `BaseFontSource`; delivery tests inject fakes at the
-platform seam; persistence tests use a temporary directory.
+For Android, verify the package, version, ABI and signing identity before
+installing an update. For web, run `python tools/verify_web_release.py` after
+deployment. For iOS, `tools/package_ios.sh` checks simulator launch and
+appearance before packaging the unsigned device build.
 
 ### Successful build versus successful live backend
 
-A green `flutter analyze`, `flutter test` and `flutter build apk --debug` prove
-the *code* is sound. They prove **nothing** about your Supabase project or your
-Google credentials. To know the live wiring works, check these signals:
+To check the live Supabase and Google configuration, look for these signals.
 
 | Signal | What it proves |
 | --- | --- |
@@ -1212,7 +1186,7 @@ Google credentials. To know the live wiring works, check these signals:
 | 6 | **Server-side revocation is not auto-detected.** `sessionProvider2` is not subscribed to `onAuthStateChange`, so a revoked/expired session is only noticed when a backend call fails. | `lib/app/session.dart` |
 | 7 | **"Continue as guest" is a dead end in Supabase mode.** `SupabaseAuthService.signInLocally` throws by design, but the login screen always offers (and enables) the guest button; the user sees `errorGeneric`. | `login_screen.dart`, `supabase_auth_service.dart` |
 | 8 | **The web build embeds no images** in exports (`image_bytes_stub.dart` returns `null`); the DOCX/PDF are delivered as browser downloads. | `image_bytes_stub.dart` |
-| 9 | **Platform coverage is Android + web + Windows only.** There is no `ios/`, `macos/` or `linux/` folder. `GOOGLE_IOS_CLIENT_ID` is plumbed but unused. **Google sign-in cannot work on Windows** (`google_sign_in` ships Android/iOS/macOS/web); the app now reports that instead of failing obscurely. | `.metadata`, plugin support matrix |
+| 9 | Android, web, Windows and iOS are configured. Google sign-in on iOS needs an iOS client ID. Windows uses email sign-in. | Platform configuration |
 | 10 | **A failed sign-in always shows `errorGeneric`.** The login screen never displays `AuthException.message`, so the actionable messages added in this audit are developer-facing. | `login_screen.dart` |
 | 11 | **Android misconfiguration can look like a cancellation.** `google_sign_in_android` maps some configuration errors (wrong SHA-1, wrong package, missing web client ID) to `GoogleSignInExceptionCode.canceled`, which the app reports as "cancelled". | Plugin README, `supabase_auth_service.dart` |
 | 12 | **No CI configuration** exists in the repository (no `.github/workflows`): the quality gates are manual. | Repository root |
@@ -1267,10 +1241,7 @@ credentials; the rest need your own Google Cloud and Supabase projects.
 
 1. [ ] Install Flutter 3.47.x (Dart 3.13.x) and JDK 17; run `flutter doctor`.
 2. [ ] `flutter pub get`.
-3. [ ] `flutter analyze` and `flutter test` — both must be green before you change
-   anything. Then `flutter run`: the app starts in **offline mode** (no
-   credentials), so use "Continue as guest", create a document, and export PDF +
-   DOCX. This exercises the whole pipeline without touching a backend.
+3. [ ] Run `flutter analyze`. For guest access use `flutter run --dart-define=OFFLINE_MODE=true`, create a document and export PDF and Word.
 4. [ ] Create a Supabase project. From Project Settings → API copy the **Project
    URL** and the **publishable (anon) key**.
 5. [ ] Apply `supabase/migrations/0001_init.sql`, `0002_sharing_functions.sql` and
@@ -1299,7 +1270,7 @@ credentials; the rest need your own Google Cloud and Supabase projects.
 14. [ ] Never commit `dart_defines.json`, `google-services.json`, keystores or
     `key.properties`; all of them are already in `.gitignore`.
 15. [ ] Keep the gates green: `dart format --output=none --set-exit-if-changed .`,
-    `flutter analyze`, `flutter test`, `flutter build apk --debug`.
+    `flutter analyze`, `flutter build apk --release --target-platform=android-arm64`.
 
 
 

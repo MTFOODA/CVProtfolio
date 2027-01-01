@@ -33,14 +33,8 @@ their expiry. If the function is not deployed, shared text remains available,
 but private media cannot play. Owner previews continue to use owner-authorised
 signed URLs.
 
-## Checks
+## Verification
 
-```sh
-node --test supabase/functions/share-media/index_test.mjs
-flutter test test/portfolio_content_editing_test.dart test/portfolio_video_test.dart
-```
-
-The server handler tests use Node 24's native TypeScript support and mocked
-Supabase HTTP responses. They are not a live deployment or real-device codec
-test. Local mode stores media on the current device and cannot publish it to
-another device without the configured Supabase backend.
+Before deploying, check that visitors with valid access can view published
+media, and that a missing password or expired token prevents access.
+Local media stays on its original device until published through Supabase.

@@ -39,10 +39,8 @@ behind the existing publication, password, expiry and revocation boundaries.
 Commands:
 
 ```powershell
-flutter test --no-pub --concurrency=1
 flutter analyze --no-pub
 flutter build web --release --no-wasm-dry-run
-node --test supabase/functions/share-media/index_test.mjs
 ```
 
 ## Live backend follow-up

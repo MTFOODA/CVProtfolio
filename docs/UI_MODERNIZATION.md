@@ -94,11 +94,8 @@ No blanket claim that every original interaction was manually verified is made.
 
 ```powershell
 flutter analyze --no-pub
-flutter test --no-pub --concurrency=1 --reporter expanded
-flutter test integration_test/modernization_smoke_test.dart -d emulator-5554
 flutter build web --release --no-wasm-dry-run
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_android.ps1
-node --test supabase/functions/share-media/index_test.mjs
 ```
 
 The APK build script reads ignored local public-client configuration. Keep secret

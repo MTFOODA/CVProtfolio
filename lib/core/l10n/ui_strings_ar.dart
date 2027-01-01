@@ -63,9 +63,6 @@ const uiArabicStrings = <String, String>{
   'Section Icons': 'أيقونات الأقسام',
   'Entry Link Icons': 'أيقونات روابط العناصر',
   'CV writing assistant': 'مساعد كتابة السيرة الذاتية',
-  'Runs on your device. CV text stays on your device. Review every suggestion before applying it.': 'يعمل على جهازك وتظل بيانات السيرة الذاتية عليه. راجع كل اقتراح قبل تطبيقه.',
-  'Qwen2.5 1.5B · 1.12 GB download. Allow extra storage and preferably at least 4 GB RAM. Performance depends on your device. The model is cached for later use; clearing app or browser data removes it.': 'Qwen2.5 1.5B · حجم التنزيل 1.12 جيجابايت. وفّر مساحة إضافية، ويُفضّل ذاكرة 4 جيجابايت على الأقل. السرعة تعتمد على جهازك. يُحفظ النموذج للاستخدام لاحقًا؛ مسح بيانات التطبيق أو المتصفح يحذفه.',
-  'Download / load local model': 'تنزيل / تحميل النموذج المحلي',
   'Use the whole CV': 'استخدام السيرة الذاتية بالكامل',
   'Off: edit the current builder page only.':
       'عند الإيقاف: تعديل الصفحة الحالية فقط.',
@@ -73,21 +70,16 @@ const uiArabicStrings = <String, String>{
   'Improve my summary using only the experience I provided.':
       'حسّن الملخص باستخدام الخبرات التي أضفتها فقط.',
   'Suggest changes': 'اقتراح تعديلات',
-  'Downloading / loading the model…': 'جارٍ تنزيل / تحميل النموذج…',
-  'Writing on your device…': 'جارٍ الكتابة على جهازك…',
   'Apply changes': 'تطبيق التعديلات',
   'Dismiss': 'تجاهل',
   'Undo last AI edit': 'تراجع عن آخر تعديل للمساعد',
-  'Unload model to free memory': 'إغلاق النموذج لتوفير الذاكرة',
   'Add entry': 'إضافة عنصر',
   'Remove entry': 'حذف عنصر',
   'Update entry': 'تعديل عنصر',
   'This section is too long. Work on a smaller section or shorten the request.':
       'هذا القسم طويل جدًا. اختر قسمًا أصغر أو اختصر الطلب.',
-  'Could not load the local model. Check free storage, memory and the download connection, then retry. No cloud service is used.': 'تعذّر تحميل النموذج المحلي. راجع المساحة والذاكرة واتصال التنزيل ثم أعد المحاولة. لا تُستخدم خدمة سحابية.',
   'Write a request between 1 and 2000 characters.':
       'اكتب طلبًا من حرف واحد إلى 2000 حرف.',
-  'The local model could not produce a valid edit. Try one specific change at a time. Your CV has not changed.': 'لم ينتج النموذج المحلي تعديلًا صالحًا. جرّب تعديلًا محددًا واحدًا في كل مرة. لم تتغير سيرتك الذاتية.',
   'Live preview · Ctrl + scroll to zoom; pinch on touchscreens':
       'معاينة مباشرة · Ctrl مع عجلة الماوس للتكبير، أو بإصبعين على شاشة اللمس',
   'Military service': 'الخدمة العسكرية',
@@ -424,7 +416,6 @@ const uiArabicStrings = <String, String>{
   'Refresh CVs': 'تحديث السير الذاتية',
   'Compare a job with your CV and improve how your experience is presented.':
       'قارن الوظيفة بسيرتك الذاتية وحسّن طريقة عرض خبراتك.',
-  'AI analysis runs on your device. Your CV and job description are not sent to an AI service.': 'التحليل بالذكاء الاصطناعي يتم على جهازك. لا يتم إرسال سيرتك أو وصف الوظيفة إلى خدمة ذكاء اصطناعي.',
   'Could not load your CVs. Try refreshing.':
       'تعذر تحميل السير الذاتية. جرّب التحديث.',
   'Create or import a CV first to compare it with a job.':
@@ -433,11 +424,8 @@ const uiArabicStrings = <String, String>{
   'Job description': 'وصف الوظيفة',
   'Paste the role, responsibilities and requirements.':
       'الصق المسمى الوظيفي والمسؤوليات والمتطلبات.',
-  'Local AI': 'ذكاء اصطناعي على جهازك',
-  'Download the model once (1.12 GB). It is reused by the CV writing assistant. No AI subscription or API key is needed.': 'نزّل النموذج مرة واحدة (1.12 جيجابايت). يُستخدم نفس النموذج في مساعد كتابة السيرة الذاتية، دون اشتراك أو مفتاح API.',
   'Analyze job fit': 'تحليل توافق الوظيفة',
   'Saving your CV…': 'جارٍ حفظ سيرتك الذاتية…',
-  'Thinking on your device…': 'جارٍ التحليل على جهازك…',
   'Open CV Builder': 'فتح محرر السيرة الذاتية',
   'This CV has changed. Analyze again to refresh the comparison.':
       'تم تعديل هذه السيرة الذاتية. أعد التحليل لتحديث المقارنة.',
@@ -453,18 +441,14 @@ const uiArabicStrings = <String, String>{
       'أعد صياغة ملخصي لهذه الوظيفة باستخدام المعلومات الموجودة في سيرتي فقط.',
   'Improve the wording of my experience for this role without adding new facts.':
       'حسّن صياغة خبراتي لهذه الوظيفة دون إضافة معلومات جديدة.',
-  'Send to local AI': 'إرسال للمساعد المحلي',
   'Paste a job description between 20 and 12000 characters.':
       'الصق وصفًا للوظيفة من 20 إلى 12000 حرف.',
-  'The CV and job description exceed the local model context. Shorten the description or work on a shorter CV.': 'حجم السيرة ووصف الوظيفة أكبر من سعة النموذج المحلي. اختصر وصف الوظيفة أو استخدم سيرة أقصر.',
   'This CV changed after the suggestion. Refresh the CV and ask again before applying changes.': 'تم تعديل السيرة بعد إنشاء الاقتراح. حدّث السيرة واطلب التعديل من جديد قبل تطبيقه.',
   'This CV has an unfinished builder draft. Save or discard that draft in CV Builder before applying AI changes.': 'لهذه السيرة مسودة تعديل غير مكتملة. احفظها أو احذفها من محرر السيرة قبل تطبيق تعديلات المساعد.',
   'The selected CV is no longer available. Choose another CV.':
       'السيرة المحددة لم تعد متاحة. اختر سيرة أخرى.',
   'The signed-in account changed. Please try again.':
       'تم تغيير الحساب المستخدم. حاول مرة أخرى.',
-  'Load the local model and wait for other AI work to finish.':
-      'حمّل النموذج المحلي وانتظر انتهاء أي مهمة ذكاء اصطناعي أخرى.',
   'The model could not produce a grounded comparison. Try a clearer or shorter job description.': 'لم يتمكن النموذج من إنشاء مقارنة مدعومة بالنصوص. جرّب وصفًا أوضح أو أقصر للوظيفة.',
   'The operation could not finish. Your proposed changes are still available; check your connection and try again.': 'لم تكتمل العملية. التعديلات المقترحة ما زالت متاحة؛ تحقق من الاتصال وحاول مجددًا.',
   'Strong CV match': 'توافق قوي مع السيرة الذاتية',
@@ -494,8 +478,6 @@ const uiArabicStrings = <String, String>{
   'Delete conversation': 'حذف المحادثة',
   'No conversations yet.': 'لا توجد محادثات بعد.',
   'Privacy first': 'خصوصيتك أولًا',
-  'Analysis runs on your device. Conversations are saved on this device.':
-      'التحليل يعمل على جهازك. تُحفظ المحادثات على هذا الجهاز.',
   'Select a CV': 'اختيار سيرة ذاتية',
   'Choose a CV': 'اختر سيرة ذاتية',
   'Choose the CV you would like to compare with a job.':
